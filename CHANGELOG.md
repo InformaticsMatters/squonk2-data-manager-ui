@@ -1,3 +1,16 @@
+# [7.2.0-dev.8](https://github.com/InformaticsMatters/squonk2-data-manager-ui/compare/7.2.0-dev.7...7.2.0-dev.8) (2026-11-30)
+
+
+### Bug Fixes
+
+* **run:** hide an application template's description when it has no variables ([41673f0](https://github.com/InformaticsMatters/squonk2-data-manager-ui/commit/41673f03eab296b39a443d36b0a4a6509094b5ff))
+
+
+### Features
+
+* **run:** move the documentation link beside the execution count ([98423bc](https://github.com/InformaticsMatters/squonk2-data-manager-ui/commit/98423bc011c34b550c1b38f0f2930788b030eb23))
+* **run:** present application info on the Run catalogue ([ae38851](https://github.com/InformaticsMatters/squonk2-data-manager-ui/commit/ae38851d3d25f441b69c018174b917e426aff638)), closes [#2167](https://github.com/InformaticsMatters/squonk2-data-manager-ui/issues/2167)
+
 # [7.2.0-dev.7](https://github.com/InformaticsMatters/squonk2-data-manager-ui/compare/7.2.0-dev.6...7.2.0-dev.7) (2026-11-26)
 
 

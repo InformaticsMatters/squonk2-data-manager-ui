@@ -1,3 +1,10 @@
+## [7.2.2](https://github.com/InformaticsMatters/squonk2-data-manager-ui/compare/7.2.1...7.2.2) (2026-12-01)
+
+
+### Bug Fixes
+
+* update index.mdx ([#2188](https://github.com/InformaticsMatters/squonk2-data-manager-ui/issues/2188)) ([e8a341a](https://github.com/InformaticsMatters/squonk2-data-manager-ui/commit/e8a341a7493e1719076546574fcab3e3b23bee67))
+
 ## [7.2.1](https://github.com/InformaticsMatters/squonk2-data-manager-ui/compare/7.2.0...7.2.1) (2026-12-01)
 
 

@@ -1,3 +1,10 @@
+## [7.2.1-dev.1](https://github.com/InformaticsMatters/squonk2-data-manager-ui/compare/7.2.0...7.2.1-dev.1) (2026-12-01)
+
+
+### Bug Fixes
+
+* **deps:** update material-ui monorepo ([#2176](https://github.com/InformaticsMatters/squonk2-data-manager-ui/issues/2176)) ([7e3a559](https://github.com/InformaticsMatters/squonk2-data-manager-ui/commit/7e3a5594d992b21b17c265bb7e99fe2008cba3e0))
+
 # [7.2.0](https://github.com/InformaticsMatters/squonk2-data-manager-ui/compare/7.1.3...7.2.0) (2026-12-01)
 
 

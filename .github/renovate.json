@@ -16,6 +16,8 @@
   "constraints": { "node": "24.22.1", "pnpm": "11.2.2" },
   "baseBranchPatterns": ["dev"],
   "minimumReleaseAge": "1 days",
+  "vulnerabilityAlerts": { "labels": ["dependencies", "security"], "semanticCommitType": "fix" },
+  "lockFileMaintenance": { "enabled": true },
   "packageRules": [
     {
       "description": "Allow latest squonk packages by ignoring minimum release age",

@@ -18,7 +18,7 @@ import utc from "dayjs/plugin/utc";
 import Link from "next/link";
 
 import { Chips } from "../components/Chips";
-import { DataTable } from "../components/DataTable";
+import { DataTable, type DataTableFeatures } from "../components/DataTable";
 import { CheckIcon, CloseIcon, PersonIcon, ProjectIcon, RetryIcon } from "../components/icons";
 import { DATE_FORMAT, TIME_FORMAT } from "../constants/datetimes";
 import { projectLinks } from "../projects/routes";
@@ -53,24 +53,25 @@ const projectManageHref = (projectId: string): string | undefined =>
  * The activity facts the Data Manager reports about a user, which read the same whichever resource
  * the report is about.
  */
-const activityColumns = <TRow extends InventoryUserFacts>(columnHelper: ColumnHelper<TRow>) => {
+const activityColumns = <TRow extends InventoryUserFacts>(
+  columnHelper: ColumnHelper<DataTableFeatures, TRow>,
+) => {
   // @tanstack/react-table does not narrow a column helper through a generic row type, so the shared
   // facts are described once against the facts themselves and handed back as this row's columns.
-  const facts = columnHelper as unknown as ColumnHelper<InventoryUserFacts>;
+  const facts = columnHelper as unknown as ColumnHelper<DataTableFeatures, InventoryUserFacts>;
   const columns = [
     facts.group({
       header: "Activity",
-      columns: [
+      columns: facts.columns([
         facts.accessor("firstSeen", {
           header: "First Seen",
           cell: ({ getValue, row }) =>
             `${dayjs.utc(getValue()).format(`${DATE_FORMAT} ${TIME_FORMAT}`)} (${
               row.original.activity.total_days_since_first_seen
             } days ago)`,
-          sortingFn: (a, b) =>
-            dayjs.utc(a.original.firstSeen).diff(dayjs.utc(b.original.firstSeen)),
+          sortFn: (a, b) => dayjs.utc(a.original.firstSeen).diff(dayjs.utc(b.original.firstSeen)),
         }),
-      ],
+      ]),
     }),
     facts.accessor("activity.total_days_active", {
       header: "Total",
@@ -93,11 +94,11 @@ const activityColumns = <TRow extends InventoryUserFacts>(columnHelper: ColumnHe
     facts.accessor("lastSeen", {
       header: "Last Seen",
       cell: ({ getValue }) => dayjs.utc(getValue()).format(DATE_FORMAT),
-      sortingFn: (a, b) => dayjs.utc(a.original.lastSeen).diff(dayjs.utc(b.original.lastSeen)),
+      sortFn: (a, b) => dayjs.utc(a.original.lastSeen).diff(dayjs.utc(b.original.lastSeen)),
     }),
   ];
 
-  return columns as unknown as ColumnDef<TRow>[];
+  return columns as unknown as ColumnDef<DataTableFeatures, TRow>[];
 };
 
 /** The projects one user holds a role in, each linking the route that owns that role. */
@@ -130,7 +131,7 @@ const UserChips = ({ users }: { users: string[] }) => (
   </Chips>
 );
 
-const organisationRowHelper = createColumnHelper<OrganisationInventoryRow>();
+const organisationRowHelper = createColumnHelper<DataTableFeatures, OrganisationInventoryRow>();
 const organisationColumns = [
   organisationRowHelper.accessor("username", { header: "User" }),
   organisationRowHelper.accessor("units", {
@@ -152,7 +153,7 @@ const organisationColumns = [
   ...activityColumns(organisationRowHelper),
 ];
 
-const unitRowHelper = createColumnHelper<UnitInventoryRow>();
+const unitRowHelper = createColumnHelper<DataTableFeatures, UnitInventoryRow>();
 const unitUserColumns = [
   unitRowHelper.accessor("username", { header: "User" }),
   // The unit's own resource says who belongs to it, which is its members and the owner it names.
@@ -164,19 +165,19 @@ const unitUserColumns = [
   ...activityColumns(unitRowHelper),
   unitRowHelper.group({
     header: "Datasets",
-    columns: [
+    columns: unitRowHelper.columns([
       unitRowHelper.accessor((row) => row.datasets.editor, {
         header: "Editor",
         id: "dataset-editor",
       }),
       unitRowHelper.accessor((row) => row.datasets.owner, { header: "Owner", id: "dataset-owner" }),
-    ],
+    ]),
   }),
   // Project roles are reported here and changed on each project's own Manage route, so every
   // membership is a link to the one place that owns it.
   unitRowHelper.group({
     header: "Project Membership",
-    columns: [
+    columns: unitRowHelper.columns([
       unitRowHelper.accessor((row) => row.projects.observer, {
         header: "Observer",
         id: "project-observer",
@@ -198,16 +199,16 @@ const unitUserColumns = [
         enableSorting: false,
         cell: ({ getValue }) => <ProjectChips projects={getValue()} />,
       }),
-    ],
+    ]),
   }),
 ];
 
-const projectRowHelper = createColumnHelper<InventoryProjectRow>();
+const projectRowHelper = createColumnHelper<DataTableFeatures, InventoryProjectRow>();
 const projectColumns = [
   projectRowHelper.accessor("name", { header: "Project" }),
   projectRowHelper.group({
     header: "Users",
-    columns: [
+    columns: projectRowHelper.columns([
       projectRowHelper.accessor("observers", {
         header: "Observers",
         enableColumnFilter: false,
@@ -234,7 +235,7 @@ const projectColumns = [
           return href ? <AdministrationLink href={href}>Manage project</AdministrationLink> : null;
         },
       }),
-    ],
+    ]),
   }),
 ];
 

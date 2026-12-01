@@ -24,25 +24,31 @@ import {
 import { rankItem } from "@tanstack/match-sorter-utils";
 import {
   type ColumnDef,
+  columnFilteringFeature,
   type ColumnFiltersState,
-  type CoreOptions,
+  columnVisibilityFeature,
+  createExpandedRowModel,
+  createFilteredRowModel,
+  createPaginatedRowModel,
+  createSortedRowModel,
   type ExpandedState,
   type FilterFn,
+  filterFns,
   flexRender,
-  getCoreRowModel,
-  getExpandedRowModel,
-  getFacetedMinMaxValues,
-  getFacetedRowModel,
-  getFacetedUniqueValues,
-  getFilteredRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
+  globalFilteringFeature,
+  metaHelper,
   type PaginationState,
   type Row,
-  type RowData,
+  rowExpandingFeature,
+  rowPaginationFeature,
+  rowSelectionFeature,
   type RowSelectionState,
+  rowSortingFeature,
+  sortFns,
   type SortingState,
-  useReactTable,
+  tableFeatures,
+  type TableOptions,
+  useTable,
 } from "@tanstack/react-table";
 
 import { CollapseIcon, ExpandIcon, SearchIcon } from "../icons";
@@ -50,17 +56,38 @@ import { IndeterminateCheckbox } from "./IndeterminateCheckbox";
 
 const DEBUG = process.env.NODE_ENV === "development";
 
-declare module "@tanstack/react-table" {
-  // eslint-disable-next-line unused-imports/no-unused-vars -- the names must match the declaration merged with
-  interface ColumnMeta<TData extends RowData, TValue> {
-    /**
-     * The column's width, as a CSS length. A table with any declared width is laid out from its
-     * headings alone rather than from its rows, so it is the same width loading as loaded: the
-     * columns without one share what the declared ones leave.
-     */
-    width?: string;
-  }
+interface DataTableColumnMeta {
+  /**
+   * The column's width, as a CSS length. A table with any declared width is laid out from its
+   * headings alone rather than from its rows, so it is the same width loading as loaded: the
+   * columns without one share what the declared ones leave.
+   */
+  width?: string;
 }
+
+/**
+ * Every table feature a DataTable uses. The whole built-in filter and sort registries are kept so a
+ * column's `auto` filter and sort resolve as they did before features had to be registered.
+ */
+const features = tableFeatures({
+  columnVisibilityFeature,
+  columnFilteringFeature,
+  globalFilteringFeature,
+  rowSortingFeature,
+  rowExpandingFeature,
+  rowSelectionFeature,
+  rowPaginationFeature,
+  filteredRowModel: createFilteredRowModel(),
+  sortedRowModel: createSortedRowModel(),
+  expandedRowModel: createExpandedRowModel(),
+  paginatedRowModel: createPaginatedRowModel(),
+  filterFns,
+  sortFns,
+  columnMeta: metaHelper<DataTableColumnMeta>(),
+});
+
+/** The features to type a DataTable's columns with: `createColumnHelper<DataTableFeatures, Row>()`. */
+export type DataTableFeatures = typeof features;
 
 /** The leading control columns' widths: the control, and a small cell's padding either side. */
 const expanderWidth = "72px";
@@ -77,7 +104,7 @@ export interface DataTableProps<Data extends Record<string, any>> {
   /**
    * Array of columns for react-table
    */
-  columns: ColumnDef<Data, any>[];
+  columns: ColumnDef<DataTableFeatures, Data, any>[];
   /**
    * Array of data, compatible with columns, for react-table.
    */
@@ -93,7 +120,7 @@ export interface DataTableProps<Data extends Record<string, any>> {
   /**
    * Function to uniquely identify a given row of data
    */
-  getRowId?: CoreOptions<Data>["getRowId"];
+  getRowId?: TableOptions<DataTableFeatures, Data>["getRowId"];
   /**
    * Whether the search functionality should be enabled. Defaults to true.
    */
@@ -130,7 +157,7 @@ export interface DataTableProps<Data extends Record<string, any>> {
   /**
    * Custom props applied to TableRow. Props can either be react-table props or MaterialUI props.
    */
-  customRowProps?: MuiRowProps | ((row: Row<Data>) => MuiRowProps);
+  customRowProps?: MuiRowProps | ((row: Row<DataTableFeatures, Data>) => MuiRowProps);
   /**
    * If true, the body holds placeholder rows under the real headings until the data arrives.
    */
@@ -152,16 +179,10 @@ export interface DataTableProps<Data extends Record<string, any>> {
   searchLabel?: string;
 }
 
-const fuzzyFilter: FilterFn<any> = (row, columnId, value, addMeta) => {
-  // Rank the item
-  const itemRank = rankItem(row.getValue(columnId), value);
+const fuzzyFilter: FilterFn<DataTableFeatures, any> = (row, columnId, value) =>
+  rankItem(row.getValue(columnId), value).passed;
 
-  // Store the itemRank info
-  addMeta({ itemRank });
-
-  // Return if the item should be filtered in/out
-  return itemRank.passed;
-};
+const subRowsAttribute = (row: Record<string, any>) => row.subRows;
 
 /**
  * Rows per page. A page counts only top-level rows, so a row and its sub rows share a page.
@@ -172,6 +193,9 @@ const pageSize = 100;
 const loadingRowCount = 5;
 
 export const DataTable = <Data extends Record<string, any>>(props: DataTableProps<Data>) => {
+  // The table is one stable object whose methods read state the compiler cannot see, so compiled
+  // reads such as `table.getRowModel()` would be memoized stale. The component runs uncompiled.
+  "use no memo";
   const {
     tableContainer = true,
     getRowId,
@@ -184,7 +208,7 @@ export const DataTable = <Data extends Record<string, any>>(props: DataTableProp
     initialSelection,
     onSelection,
     subRowsEnabled,
-    getSubRows = (row) => row.subRows,
+    getSubRows = subRowsAttribute,
     customTableProps,
     customCellProps,
     customRowProps,
@@ -235,7 +259,8 @@ export const DataTable = <Data extends Record<string, any>>(props: DataTableProp
           header: ({ table }) => (
             <IndeterminateCheckbox
               checked={table.getIsAllPageRowsSelected()}
-              indeterminate={table.getIsSomePageRowsSelected()}
+              // "Some" now includes "all", so the indeterminate state excludes it
+              indeterminate={table.getIsSomePageRowsSelected() && !table.getIsAllPageRowsSelected()}
               onChange={(event, checked) => {
                 // Only the rows on this page are toggled, so everything selected was on screen
                 table.getToggleAllPageRowsSelectedHandler()(event);
@@ -263,16 +288,12 @@ export const DataTable = <Data extends Record<string, any>>(props: DataTableProp
     return workingColumns;
   }, [columns, initialSelection, onSelection, subRowsEnabled]);
 
-  // TanStack Table hands back functions the React Compiler cannot prove safe to memoize, so it
-  // declines to compile this component at all. There is nothing to fix here: the diagnostic is
-  // about the library's interface, not this call, and the component simply goes uncompiled.
-  // eslint-disable-next-line react-hooks/incompatible-library -- useReactTable is not compilable; the component runs uncompiled
-  const table = useReactTable({
+  const table = useTable({
+    features,
     enableColumnFilters,
     getRowId,
     data: tableData,
     columns: paddedColumns,
-    filterFns: { fuzzy: fuzzyFilter },
     state: {
       sorting,
       globalFilter: searchValue ?? globalFilter,
@@ -296,14 +317,6 @@ export const DataTable = <Data extends Record<string, any>>(props: DataTableProp
     autoResetPageIndex: false,
     paginateExpandedRows: false,
     globalFilterFn: fuzzyFilter,
-    getCoreRowModel: getCoreRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    getFacetedRowModel: getFacetedRowModel(),
-    getFacetedUniqueValues: getFacetedUniqueValues(),
-    getFacetedMinMaxValues: getFacetedMinMaxValues(),
-    getExpandedRowModel: getExpandedRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
     debugTable: DEBUG,
     debugHeaders: DEBUG,
     debugColumns: DEBUG,

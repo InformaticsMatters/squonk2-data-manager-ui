@@ -1,10 +1,13 @@
 import { type FC, useMemo } from "react";
 
 import { Alert, Typography } from "@mui/material";
-import { type CoreOptions, createColumnHelper } from "@tanstack/react-table";
+import { createColumnHelper, type TableOptions } from "@tanstack/react-table";
 
 import { CenterLoader } from "../../../../../../components/CenterLoader";
-import { DataTable } from "../../../../../../components/DataTable/DataTable";
+import {
+  DataTable,
+  type DataTableFeatures,
+} from "../../../../../../components/DataTable/DataTable";
 import { SaveIcon } from "../../../../../../components/icons";
 import { ModalWrapper } from "../../../../../../components/modals/ModalWrapper";
 import { type JSON_SCHEMA_TYPE, JSON_SCHEMA_TYPES } from "../../../../../../utils/app/jsonSchema";
@@ -39,7 +42,7 @@ export interface DatasetSchemaViewModalProps {
   onClose: () => void;
 }
 
-const columnHelper = createColumnHelper<TableSchemaView>();
+const columnHelper = createColumnHelper<DataTableFeatures, TableSchemaView>();
 
 /**
  * Displays the schema of a version of a dataset in a tabular format.
@@ -151,7 +154,8 @@ export const DatasetSchemaViewModal: FC<DatasetSchemaViewModalProps> = ({
       );
     }
 
-    const getRowId: CoreOptions<TableSchemaView>["getRowId"] = (row) => row.name;
+    const getRowId: TableOptions<DataTableFeatures, TableSchemaView>["getRowId"] = (row) =>
+      row.name;
 
     return (
       <>

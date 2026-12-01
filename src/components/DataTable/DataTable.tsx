@@ -24,25 +24,30 @@ import {
 import { rankItem } from "@tanstack/match-sorter-utils";
 import {
   type ColumnDef,
-  type ColumnFiltersState,
-  type CoreOptions,
+  columnFilteringFeature,
+  createExpandedRowModel,
+  createFilteredRowModel,
+  createPaginatedRowModel,
+  createSortedRowModel,
   type ExpandedState,
   type FilterFn,
   flexRender,
-  getCoreRowModel,
-  getExpandedRowModel,
-  getFacetedMinMaxValues,
-  getFacetedRowModel,
-  getFacetedUniqueValues,
-  getFilteredRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
+  globalFilteringFeature,
+  metaHelper,
   type PaginationState,
   type Row,
-  type RowData,
+  rowExpandingFeature,
+  rowPaginationFeature,
+  rowSelectionFeature,
   type RowSelectionState,
+  rowSortingFeature,
+  sortFn_alphanumeric,
+  sortFn_datetime,
+  sortFn_text,
   type SortingState,
-  useReactTable,
+  tableFeatures,
+  type TableOptions,
+  useTable,
 } from "@tanstack/react-table";
 
 import { CollapseIcon, ExpandIcon, SearchIcon } from "../icons";
@@ -50,17 +55,37 @@ import { IndeterminateCheckbox } from "./IndeterminateCheckbox";
 
 const DEBUG = process.env.NODE_ENV === "development";
 
-declare module "@tanstack/react-table" {
-  // eslint-disable-next-line unused-imports/no-unused-vars -- the names must match the declaration merged with
-  interface ColumnMeta<TData extends RowData, TValue> {
-    /**
-     * The column's width, as a CSS length. A table with any declared width is laid out from its
-     * headings alone rather than from its rows, so it is the same width loading as loaded: the
-     * columns without one share what the declared ones leave.
-     */
-    width?: string;
-  }
+interface DataTableColumnMeta {
+  /**
+   * The column's width, as a CSS length. A table with any declared width is laid out from its
+   * headings alone rather than from its rows, so it is the same width loading as loaded: the
+   * columns without one share what the declared ones leave.
+   */
+  width?: string;
 }
+
+/**
+ * Every table feature a DataTable uses, and no more, since each one is bundled. Column filtering is
+ * here only because the global search needs it.
+ */
+const features = tableFeatures({
+  columnFilteringFeature,
+  globalFilteringFeature,
+  rowSortingFeature,
+  rowExpandingFeature,
+  rowSelectionFeature,
+  rowPaginationFeature,
+  filteredRowModel: createFilteredRowModel(),
+  sortedRowModel: createSortedRowModel(),
+  expandedRowModel: createExpandedRowModel(),
+  paginatedRowModel: createPaginatedRowModel(),
+  // The sorts a column's automatic sort can choose; any other falls back to the built-in basic sort
+  sortFns: { alphanumeric: sortFn_alphanumeric, datetime: sortFn_datetime, text: sortFn_text },
+  columnMeta: metaHelper<DataTableColumnMeta>(),
+});
+
+/** The features to type a DataTable's columns with: `createColumnHelper<DataTableFeatures, Row>()`. */
+export type DataTableFeatures = typeof features;
 
 /** The leading control columns' widths: the control, and a small cell's padding either side. */
 const expanderWidth = "72px";
@@ -77,7 +102,7 @@ export interface DataTableProps<Data extends Record<string, any>> {
   /**
    * Array of columns for react-table
    */
-  columns: ColumnDef<Data, any>[];
+  columns: ColumnDef<DataTableFeatures, Data, any>[];
   /**
    * Array of data, compatible with columns, for react-table.
    */
@@ -93,15 +118,11 @@ export interface DataTableProps<Data extends Record<string, any>> {
   /**
    * Function to uniquely identify a given row of data
    */
-  getRowId?: CoreOptions<Data>["getRowId"];
+  getRowId?: TableOptions<DataTableFeatures, Data>["getRowId"];
   /**
    * Whether the search functionality should be enabled. Defaults to true.
    */
   enableSearch?: boolean;
-  /**
-   * Enable column filters for the table.
-   */
-  enableColumnFilters?: boolean;
   /**
    * If using row selection, this sets the initial rows that should be selected on first render.
    */
@@ -130,7 +151,7 @@ export interface DataTableProps<Data extends Record<string, any>> {
   /**
    * Custom props applied to TableRow. Props can either be react-table props or MaterialUI props.
    */
-  customRowProps?: MuiRowProps | ((row: Row<Data>) => MuiRowProps);
+  customRowProps?: MuiRowProps | ((row: Row<DataTableFeatures, Data>) => MuiRowProps);
   /**
    * If true, the body holds placeholder rows under the real headings until the data arrives.
    */
@@ -152,16 +173,10 @@ export interface DataTableProps<Data extends Record<string, any>> {
   searchLabel?: string;
 }
 
-const fuzzyFilter: FilterFn<any> = (row, columnId, value, addMeta) => {
-  // Rank the item
-  const itemRank = rankItem(row.getValue(columnId), value);
+const fuzzyFilter: FilterFn<DataTableFeatures, any> = (row, columnId, value) =>
+  rankItem(row.getValue(columnId), value).passed;
 
-  // Store the itemRank info
-  addMeta({ itemRank });
-
-  // Return if the item should be filtered in/out
-  return itemRank.passed;
-};
+const subRowsAttribute = (row: Record<string, any>) => row.subRows;
 
 /**
  * Rows per page. A page counts only top-level rows, so a row and its sub rows share a page.
@@ -172,11 +187,13 @@ const pageSize = 100;
 const loadingRowCount = 5;
 
 export const DataTable = <Data extends Record<string, any>>(props: DataTableProps<Data>) => {
+  // The table is one stable object whose methods read state the compiler cannot see, so compiled
+  // reads such as `table.getRowModel()` would be memoized stale. The component runs uncompiled.
+  "use no memo";
   const {
     tableContainer = true,
     getRowId,
     enableSearch = true,
-    enableColumnFilters = false,
     columns,
     data,
     ToolbarActionChild,
@@ -184,7 +201,7 @@ export const DataTable = <Data extends Record<string, any>>(props: DataTableProp
     initialSelection,
     onSelection,
     subRowsEnabled,
-    getSubRows = (row) => row.subRows,
+    getSubRows = subRowsAttribute,
     customTableProps,
     customCellProps,
     customRowProps,
@@ -202,7 +219,6 @@ export const DataTable = <Data extends Record<string, any>>(props: DataTableProp
   const [sorting, setSorting] = useState<SortingState>([]);
   const [expanded, setExpanded] = useState<ExpandedState>({});
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
-  const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
   const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize });
 
   const paddedColumns = useMemo(() => {
@@ -235,7 +251,8 @@ export const DataTable = <Data extends Record<string, any>>(props: DataTableProp
           header: ({ table }) => (
             <IndeterminateCheckbox
               checked={table.getIsAllPageRowsSelected()}
-              indeterminate={table.getIsSomePageRowsSelected()}
+              // "Some" now includes "all", so the indeterminate state excludes it
+              indeterminate={table.getIsSomePageRowsSelected() && !table.getIsAllPageRowsSelected()}
               onChange={(event, checked) => {
                 // Only the rows on this page are toggled, so everything selected was on screen
                 table.getToggleAllPageRowsSelectedHandler()(event);
@@ -263,20 +280,14 @@ export const DataTable = <Data extends Record<string, any>>(props: DataTableProp
     return workingColumns;
   }, [columns, initialSelection, onSelection, subRowsEnabled]);
 
-  // TanStack Table hands back functions the React Compiler cannot prove safe to memoize, so it
-  // declines to compile this component at all. There is nothing to fix here: the diagnostic is
-  // about the library's interface, not this call, and the component simply goes uncompiled.
-  // eslint-disable-next-line react-hooks/incompatible-library -- useReactTable is not compilable; the component runs uncompiled
-  const table = useReactTable({
-    enableColumnFilters,
+  const table = useTable({
+    features,
     getRowId,
     data: tableData,
     columns: paddedColumns,
-    filterFns: { fuzzy: fuzzyFilter },
     state: {
       sorting,
       globalFilter: searchValue ?? globalFilter,
-      columnFilters,
       expanded,
       rowSelection,
       pagination,
@@ -290,43 +301,30 @@ export const DataTable = <Data extends Record<string, any>>(props: DataTableProp
     onExpandedChange: setExpanded,
     onSortingChange: setSorting,
     onGlobalFilterChange: setGlobalFilter,
-    onColumnFiltersChange: setColumnFilters,
     onRowSelectionChange: setRowSelection,
     onPaginationChange: setPagination,
     autoResetPageIndex: false,
     paginateExpandedRows: false,
     globalFilterFn: fuzzyFilter,
-    getCoreRowModel: getCoreRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    getFacetedRowModel: getFacetedRowModel(),
-    getFacetedUniqueValues: getFacetedUniqueValues(),
-    getFacetedMinMaxValues: getFacetedMinMaxValues(),
-    getExpandedRowModel: getExpandedRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
     debugTable: DEBUG,
     debugHeaders: DEBUG,
     debugColumns: DEBUG,
   });
 
-  // A new search, sort or filter starts again from the first page and drops the selection, since
-  // each can hide or move selected rows off the page. The search may also arrive through the URL.
+  // A new search or sort starts again from the first page and drops the selection, since
+  // either can hide or move selected rows off the page. The search may also arrive through the URL.
   const filter = searchValue ?? globalFilter;
-  const view = useRef({ columnFilters, filter, sorting });
+  const view = useRef({ filter, sorting });
   useEffect(() => {
     const previous = view.current;
-    if (
-      previous.filter === filter &&
-      previous.sorting === sorting &&
-      previous.columnFilters === columnFilters
-    ) {
+    if (previous.filter === filter && previous.sorting === sorting) {
       return;
     }
-    view.current = { columnFilters, filter, sorting };
+    view.current = { filter, sorting };
     setPagination((current) => ({ ...current, pageIndex: 0 }));
     table.getSelectedRowModel().flatRows.forEach((row) => onSelection?.(row.original, false));
     setRowSelection({});
-  }, [columnFilters, filter, onSelection, sorting, table]);
+  }, [filter, onSelection, sorting, table]);
 
   // A refresh keeps the page, but one the listing has shrunk away from moves back to its last page
   const lastPageIndex = Math.max(table.getPageCount() - 1, 0);
@@ -399,16 +397,6 @@ export const DataTable = <Data extends Record<string, any>>(props: DataTableProp
                           onClick={header.column.getToggleSortingHandler()}
                         />
                       ) : null}
-                      {header.column.getCanFilter() ? (
-                        <div>
-                          {/* TODO: debounce this field */}
-                          <TextField
-                            placeholder="Search"
-                            value={header.column.getFilterValue()}
-                            onChange={(event) => header.column.setFilterValue(event.target.value)}
-                          />
-                        </div>
-                      ) : null}
                     </Box>
                   )}
                 </TableCell>
@@ -420,7 +408,7 @@ export const DataTable = <Data extends Record<string, any>>(props: DataTableProp
           {isLoading
             ? Array.from({ length: loadingRowCount }, (_, index) => (
                 <TableRow key={index} sx={{ height: loadingRowHeight }}>
-                  {table.getVisibleLeafColumns().map((column) => (
+                  {table.getAllLeafColumns().map((column) => (
                     <TableCell {...customCellProps} key={column.id}>
                       <Skeleton />
                     </TableCell>
@@ -432,7 +420,7 @@ export const DataTable = <Data extends Record<string, any>>(props: DataTableProp
                   typeof customRowProps === "function" ? customRowProps(row) : customRowProps;
                 return (
                   <TableRow {...rowProps} key={row.id}>
-                    {row.getVisibleCells().map((cell) => {
+                    {row.getAllCells().map((cell) => {
                       return (
                         <TableCell
                           {...customCellProps}

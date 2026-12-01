@@ -9,7 +9,7 @@ import Link from "next/link";
 import { useRouter } from "next/router";
 import { z } from "zod/mini";
 
-import { DataTable } from "../components/DataTable";
+import { DataTable, type DataTableFeatures } from "../components/DataTable";
 import {
   AddIcon,
   ChargesIcon,
@@ -234,7 +234,7 @@ const subscriptionKindIcons: Record<SubscriptionKind, ReactElement> = {
   unrecognised: <SubscriptionIcon fontSize="small" />,
 };
 
-const rowHelper = createColumnHelper<SubscriptionRow>();
+const rowHelper = createColumnHelper<DataTableFeatures, SubscriptionRow>();
 const subscriptionColumns = [
   rowHelper.accessor("name", {
     header: "Subscription",
@@ -264,7 +264,7 @@ const subscriptionColumns = [
     header: "Created",
     id: "created",
   }),
-] as ColumnDef<SubscriptionRow>[];
+] as ColumnDef<DataTableFeatures, SubscriptionRow>[];
 
 /**
  * A unit's own subscriptions, read from the unit-scoped product endpoint rather than by filtering a

@@ -68,6 +68,27 @@ jobs:
         id: release-sha
         run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
+  # A separate job so a failure here never blocks the image build or deployment.
+  sync-dev:
+    needs: release
+    if: github.ref_name == 'master' && needs.release.outputs.new_release_published == 'true'
+    runs-on: ubuntu-latest
+    environment: semantic-release
+    steps:
+      - uses: actions/create-github-app-token@v3.3.0
+        id: app-token
+        with:
+          app-id: ${{ secrets.APP_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+
+      # force=false only fast-forwards, so this fails rather than drop commits pushed to dev since.
+      - name: Fast-forward dev to the release commit
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: >
+          gh api -X PATCH "repos/${{ github.repository }}/git/refs/heads/dev"
+          -f sha=${{ needs.release.outputs.release_sha }} -F force=false
+
   build-image:
     needs: release
     if: needs.release.outputs.new_release_published == 'true'

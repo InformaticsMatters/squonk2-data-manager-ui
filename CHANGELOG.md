@@ -1,9 +1,33 @@
+## [7.2.3-dev.1](https://github.com/InformaticsMatters/squonk2-data-manager-ui/compare/7.2.2...7.2.3-dev.1) (2026-12-01)
+
+
+### Bug Fixes
+
+* **deps:** migrate tables to TanStack Table v9 ([a4e8f51](https://github.com/InformaticsMatters/squonk2-data-manager-ui/commit/a4e8f5139401ce3d5b8ef89e98674435cff40059))
+
+
+### Performance Improvements
+
+* **table:** register only the table features DataTable uses ([1069551](https://github.com/InformaticsMatters/squonk2-data-manager-ui/commit/10695516c1273f5f0990d412c4b7efed9a19f7fa))
+
 ## [7.2.2](https://github.com/InformaticsMatters/squonk2-data-manager-ui/compare/7.2.1...7.2.2) (2026-12-01)
 
 
 ### Bug Fixes
 
 * update index.mdx ([#2188](https://github.com/InformaticsMatters/squonk2-data-manager-ui/issues/2188)) ([e8a341a](https://github.com/InformaticsMatters/squonk2-data-manager-ui/commit/e8a341a7493e1719076546574fcab3e3b23bee67))
+
+## [7.2.2-dev.1](https://github.com/InformaticsMatters/squonk2-data-manager-ui/compare/7.2.1...7.2.2-dev.1) (2026-12-01)
+
+
+### Bug Fixes
+
+* **deps:** migrate tables to TanStack Table v9 ([a4e8f51](https://github.com/InformaticsMatters/squonk2-data-manager-ui/commit/a4e8f5139401ce3d5b8ef89e98674435cff40059))
+
+
+### Performance Improvements
+
+* **table:** register only the table features DataTable uses ([1069551](https://github.com/InformaticsMatters/squonk2-data-manager-ui/commit/10695516c1273f5f0990d412c4b7efed9a19f7fa))
 
 ## [7.2.1](https://github.com/InformaticsMatters/squonk2-data-manager-ui/compare/7.2.0...7.2.1) (2026-12-01)
 

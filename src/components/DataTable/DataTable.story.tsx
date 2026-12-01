@@ -4,14 +4,14 @@ import { Box } from "@mui/material";
 import { createColumnHelper } from "@tanstack/react-table";
 
 import { AppScaffold } from "../../stories/decorators";
-import { DataTable } from "./DataTable";
+import { DataTable, type DataTableFeatures } from "./DataTable";
 
 interface Entry {
   name: string;
   subRows: Entry[];
 }
 
-const columnHelper = createColumnHelper<Entry>();
+const columnHelper = createColumnHelper<DataTableFeatures, Entry>();
 const columns = [columnHelper.accessor("name", { header: "Name" })];
 
 const entries = (count: number) =>

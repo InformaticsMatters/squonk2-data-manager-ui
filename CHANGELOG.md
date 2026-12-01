@@ -1,3 +1,25 @@
+# [7.2.0](https://github.com/InformaticsMatters/squonk2-data-manager-ui/compare/7.1.3...7.2.0) (2026-12-01)
+
+
+### Bug Fixes
+
+* keep a key pressed while the search menu opens ([c3c28ec](https://github.com/InformaticsMatters/squonk2-data-manager-ui/commit/c3c28ecc295281813f5187858025a23fd12de882))
+* keep a section settled once its reads have answered ([a6714d6](https://github.com/InformaticsMatters/squonk2-data-manager-ui/commit/a6714d6f96e091a9c30cb04453a01b377e3964f0))
+* key each SMILES value in a run's inputs ([8fa71f3](https://github.com/InformaticsMatters/squonk2-data-manager-ui/commit/8fa71f38ecddb04bd905185dbed397156e536f88))
+* make the navigation bar fit phone and tablet viewports ([fbabcea](https://github.com/InformaticsMatters/squonk2-data-manager-ui/commit/fbabcea5afb4fb29a110422519516acaba9ff61f))
+* regenerate nextjs-routes types with the CLI ([b69cd9b](https://github.com/InformaticsMatters/squonk2-data-manager-ui/commit/b69cd9b51fcc4064c79866bdcfb9145e2c4f080f))
+* **run:** hide an application template's description when it has no variables ([41673f0](https://github.com/InformaticsMatters/squonk2-data-manager-ui/commit/41673f03eab296b39a443d36b0a4a6509094b5ff))
+* stop retrying refused queries and the default organisation read ([ffe1f0e](https://github.com/InformaticsMatters/squonk2-data-manager-ui/commit/ffe1f0e47abe3e14ce3f4f0a9c4eb3cc8cca5fe7)), closes [#2140](https://github.com/InformaticsMatters/squonk2-data-manager-ui/issues/2140) [#2139](https://github.com/InformaticsMatters/squonk2-data-manager-ui/issues/2139)
+* stop the schema view crashing when the version changes ([fae81c4](https://github.com/InformaticsMatters/squonk2-data-manager-ui/commit/fae81c4d5b525dbe172cc09496286073e4adc8c0))
+
+
+### Features
+
+* run a workflow again from its result ([eafdb42](https://github.com/InformaticsMatters/squonk2-data-manager-ui/commit/eafdb4233b3d59eaa863417b7a80aa7f4ad3825f))
+* **run:** move the documentation link beside the execution count ([98423bc](https://github.com/InformaticsMatters/squonk2-data-manager-ui/commit/98423bc011c34b550c1b38f0f2930788b030eb23))
+* **run:** present application info on the Run catalogue ([ae38851](https://github.com/InformaticsMatters/squonk2-data-manager-ui/commit/ae38851d3d25f441b69c018174b917e426aff638)), closes [#2167](https://github.com/InformaticsMatters/squonk2-data-manager-ui/issues/2167)
+* show a workflow's inputs and outputs on its results ([5413663](https://github.com/InformaticsMatters/squonk2-data-manager-ui/commit/5413663f2c39bdb77352fc2d84b381ca811ff495))
+
 # [7.2.0-dev.8](https://github.com/InformaticsMatters/squonk2-data-manager-ui/compare/7.2.0-dev.7...7.2.0-dev.8) (2026-11-30)
 
 

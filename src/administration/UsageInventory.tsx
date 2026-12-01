@@ -136,7 +136,6 @@ const organisationColumns = [
   organisationRowHelper.accessor("username", { header: "User" }),
   organisationRowHelper.accessor("units", {
     header: "Units",
-    enableColumnFilter: false,
     enableSorting: false,
     cell: ({ getValue }) => (
       <Box component="ul" sx={{ listStyle: "none", m: 0, p: 0 }}>
@@ -181,21 +180,18 @@ const unitUserColumns = [
       unitRowHelper.accessor((row) => row.projects.observer, {
         header: "Observer",
         id: "project-observer",
-        enableColumnFilter: false,
         enableSorting: false,
         cell: ({ getValue }) => <ProjectChips projects={getValue()} />,
       }),
       unitRowHelper.accessor((row) => row.projects.editor, {
         header: "Editor",
         id: "project-editor",
-        enableColumnFilter: false,
         enableSorting: false,
         cell: ({ getValue }) => <ProjectChips projects={getValue()} />,
       }),
       unitRowHelper.accessor((row) => row.projects.administrator, {
         header: "Administrator",
         id: "project-administrator",
-        enableColumnFilter: false,
         enableSorting: false,
         cell: ({ getValue }) => <ProjectChips projects={getValue()} />,
       }),
@@ -211,19 +207,16 @@ const projectColumns = [
     columns: projectRowHelper.columns([
       projectRowHelper.accessor("observers", {
         header: "Observers",
-        enableColumnFilter: false,
         enableSorting: false,
         cell: ({ getValue }) => <UserChips users={getValue()} />,
       }),
       projectRowHelper.accessor("editors", {
         header: "Editors",
-        enableColumnFilter: false,
         enableSorting: false,
         cell: ({ getValue }) => <UserChips users={getValue()} />,
       }),
       projectRowHelper.accessor("administrators", {
         header: "Administrators",
-        enableColumnFilter: false,
         enableSorting: false,
         cell: ({ getValue }) => <UserChips users={getValue()} />,
       }),

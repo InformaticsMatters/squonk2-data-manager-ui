@@ -25,15 +25,12 @@ import { rankItem } from "@tanstack/match-sorter-utils";
 import {
   type ColumnDef,
   columnFilteringFeature,
-  type ColumnFiltersState,
-  columnVisibilityFeature,
   createExpandedRowModel,
   createFilteredRowModel,
   createPaginatedRowModel,
   createSortedRowModel,
   type ExpandedState,
   type FilterFn,
-  filterFns,
   flexRender,
   globalFilteringFeature,
   metaHelper,
@@ -44,7 +41,9 @@ import {
   rowSelectionFeature,
   type RowSelectionState,
   rowSortingFeature,
-  sortFns,
+  sortFn_alphanumeric,
+  sortFn_datetime,
+  sortFn_text,
   type SortingState,
   tableFeatures,
   type TableOptions,
@@ -66,11 +65,10 @@ interface DataTableColumnMeta {
 }
 
 /**
- * Every table feature a DataTable uses. The whole built-in filter and sort registries are kept so a
- * column's `auto` filter and sort resolve as they did before features had to be registered.
+ * Every table feature a DataTable uses, and no more, since each one is bundled. Column filtering is
+ * here only because the global search needs it.
  */
 const features = tableFeatures({
-  columnVisibilityFeature,
   columnFilteringFeature,
   globalFilteringFeature,
   rowSortingFeature,
@@ -81,8 +79,8 @@ const features = tableFeatures({
   sortedRowModel: createSortedRowModel(),
   expandedRowModel: createExpandedRowModel(),
   paginatedRowModel: createPaginatedRowModel(),
-  filterFns,
-  sortFns,
+  // The sorts a column's automatic sort can choose; any other falls back to the built-in basic sort
+  sortFns: { alphanumeric: sortFn_alphanumeric, datetime: sortFn_datetime, text: sortFn_text },
   columnMeta: metaHelper<DataTableColumnMeta>(),
 });
 
@@ -125,10 +123,6 @@ export interface DataTableProps<Data extends Record<string, any>> {
    * Whether the search functionality should be enabled. Defaults to true.
    */
   enableSearch?: boolean;
-  /**
-   * Enable column filters for the table.
-   */
-  enableColumnFilters?: boolean;
   /**
    * If using row selection, this sets the initial rows that should be selected on first render.
    */
@@ -200,7 +194,6 @@ export const DataTable = <Data extends Record<string, any>>(props: DataTableProp
     tableContainer = true,
     getRowId,
     enableSearch = true,
-    enableColumnFilters = false,
     columns,
     data,
     ToolbarActionChild,
@@ -226,7 +219,6 @@ export const DataTable = <Data extends Record<string, any>>(props: DataTableProp
   const [sorting, setSorting] = useState<SortingState>([]);
   const [expanded, setExpanded] = useState<ExpandedState>({});
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
-  const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
   const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize });
 
   const paddedColumns = useMemo(() => {
@@ -290,14 +282,12 @@ export const DataTable = <Data extends Record<string, any>>(props: DataTableProp
 
   const table = useTable({
     features,
-    enableColumnFilters,
     getRowId,
     data: tableData,
     columns: paddedColumns,
     state: {
       sorting,
       globalFilter: searchValue ?? globalFilter,
-      columnFilters,
       expanded,
       rowSelection,
       pagination,
@@ -311,7 +301,6 @@ export const DataTable = <Data extends Record<string, any>>(props: DataTableProp
     onExpandedChange: setExpanded,
     onSortingChange: setSorting,
     onGlobalFilterChange: setGlobalFilter,
-    onColumnFiltersChange: setColumnFilters,
     onRowSelectionChange: setRowSelection,
     onPaginationChange: setPagination,
     autoResetPageIndex: false,
@@ -322,24 +311,20 @@ export const DataTable = <Data extends Record<string, any>>(props: DataTableProp
     debugColumns: DEBUG,
   });
 
-  // A new search, sort or filter starts again from the first page and drops the selection, since
-  // each can hide or move selected rows off the page. The search may also arrive through the URL.
+  // A new search or sort starts again from the first page and drops the selection, since
+  // either can hide or move selected rows off the page. The search may also arrive through the URL.
   const filter = searchValue ?? globalFilter;
-  const view = useRef({ columnFilters, filter, sorting });
+  const view = useRef({ filter, sorting });
   useEffect(() => {
     const previous = view.current;
-    if (
-      previous.filter === filter &&
-      previous.sorting === sorting &&
-      previous.columnFilters === columnFilters
-    ) {
+    if (previous.filter === filter && previous.sorting === sorting) {
       return;
     }
-    view.current = { columnFilters, filter, sorting };
+    view.current = { filter, sorting };
     setPagination((current) => ({ ...current, pageIndex: 0 }));
     table.getSelectedRowModel().flatRows.forEach((row) => onSelection?.(row.original, false));
     setRowSelection({});
-  }, [columnFilters, filter, onSelection, sorting, table]);
+  }, [filter, onSelection, sorting, table]);
 
   // A refresh keeps the page, but one the listing has shrunk away from moves back to its last page
   const lastPageIndex = Math.max(table.getPageCount() - 1, 0);
@@ -412,16 +397,6 @@ export const DataTable = <Data extends Record<string, any>>(props: DataTableProp
                           onClick={header.column.getToggleSortingHandler()}
                         />
                       ) : null}
-                      {header.column.getCanFilter() ? (
-                        <div>
-                          {/* TODO: debounce this field */}
-                          <TextField
-                            placeholder="Search"
-                            value={header.column.getFilterValue()}
-                            onChange={(event) => header.column.setFilterValue(event.target.value)}
-                          />
-                        </div>
-                      ) : null}
                     </Box>
                   )}
                 </TableCell>
@@ -433,7 +408,7 @@ export const DataTable = <Data extends Record<string, any>>(props: DataTableProp
           {isLoading
             ? Array.from({ length: loadingRowCount }, (_, index) => (
                 <TableRow key={index} sx={{ height: loadingRowHeight }}>
-                  {table.getVisibleLeafColumns().map((column) => (
+                  {table.getAllLeafColumns().map((column) => (
                     <TableCell {...customCellProps} key={column.id}>
                       <Skeleton />
                     </TableCell>
@@ -445,7 +420,7 @@ export const DataTable = <Data extends Record<string, any>>(props: DataTableProp
                   typeof customRowProps === "function" ? customRowProps(row) : customRowProps;
                 return (
                   <TableRow {...rowProps} key={row.id}>
-                    {row.getVisibleCells().map((cell) => {
+                    {row.getAllCells().map((cell) => {
                       return (
                         <TableCell
                           {...customCellProps}

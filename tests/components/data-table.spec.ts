@@ -14,6 +14,26 @@ test("a listing longer than a page states its size and reaches the rest", async 
   await expect(component.getByRole("cell", { name: "entry-101", exact: true })).toBeVisible();
 });
 
+test("a heading sorts its column both ways", async ({ mount, page }) => {
+  // The table warns, in development, when a column's automatic sort names one it was not given
+  const warnings: string[] = [];
+  page.on("console", (message) => {
+    if (message.text().includes("is not registered")) {
+      warnings.push(message.text());
+    }
+  });
+  const component = await mount("components/DataTable/DataTable/Listing");
+  const sort = component.getByRole("columnheader", { name: "Name" }).getByRole("button");
+  const firstRow = component.getByRole("row").nth(1);
+
+  await sort.click();
+  await expect(firstRow).toContainText("entry-001");
+
+  await sort.click();
+  await expect(firstRow).toContainText("entry-150");
+  expect(warnings).toEqual([]);
+});
+
 test("an expanded row keeps its sub rows on its own page", async ({ mount }) => {
   const component = await mount("components/DataTable/DataTable/Listing");
 

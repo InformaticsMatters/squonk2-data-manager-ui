@@ -11,7 +11,7 @@ import dynamic from "next/dynamic";
 import { useRouter } from "next/router";
 
 import { Chips } from "../../components/Chips";
-import { DataTable } from "../../components/DataTable/DataTable";
+import { DataTable, type DataTableFeatures } from "../../components/DataTable/DataTable";
 import { DatasetIcon, RetryIcon } from "../../components/icons";
 import { FileKindIcon } from "../../components/kindIcons";
 import { LabelChip } from "../../components/labels/LabelChip";
@@ -42,14 +42,17 @@ const DatasetUpload = dynamic<Record<string, never>>(
   { loading: () => <DatasetUploadPlaceholder /> },
 );
 
-const editorsSorter = (rowA: Row<TableDataset>, rowB: Row<TableDataset>) => {
+const editorsSorter = (
+  rowA: Row<DataTableFeatures, TableDataset>,
+  rowB: Row<DataTableFeatures, TableDataset>,
+) => {
   if (rowA.original.editors.join(" ") > rowB.original.editors.join(" ")) {
     return 1;
   }
   return -1;
 };
 
-const columnHelper = createColumnHelper<TableDataset>();
+const columnHelper = createColumnHelper<DataTableFeatures, TableDataset>();
 
 /**
  * MuiTable managed by react-table that displays datasets viewable by the user with option to see
@@ -110,7 +113,7 @@ export const DatasetsTable = ({ route }: { route: DatasetRoute }) => {
       columnHelper.accessor("editors", {
         header: datasetsColumns.editors.header,
         meta: { width: datasetsColumns.editors.width },
-        sortingFn: editorsSorter,
+        sortFn: editorsSorter,
         cell: ({ getValue }) => getValue().join(", "),
       }),
       columnHelper.accessor((row) => row.subRows.length > 0 || "", {

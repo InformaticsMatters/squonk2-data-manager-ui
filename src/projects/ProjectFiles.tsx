@@ -16,7 +16,7 @@ import NextError from "next/error";
 
 import { type FamilyRoute } from "../application/familyRoute";
 import { useFamilyRoute } from "../application/FamilyRouteResolution";
-import { DataTable } from "../components/DataTable";
+import { DataTable, type DataTableFeatures } from "../components/DataTable";
 import { DirectoryIcon, ManagedFileIcon, PrivateIcon, RefreshIcon } from "../components/icons";
 import { FileKindIcon } from "../components/kindIcons";
 import { NextLink } from "../components/NextLink";
@@ -55,7 +55,7 @@ type FilesRoute = Extract<ProjectRoute, { kind: "files" }>;
 
 const isFilesRoute = (route: FamilyRoute): route is FilesRoute => route.kind === "files";
 
-const columnHelper = createColumnHelper<ProjectFileRow>();
+const columnHelper = createColumnHelper<DataTableFeatures, ProjectFileRow>();
 
 /**
  * The directories this path walks through, each addressing its own canonical Files route of the
@@ -205,7 +205,6 @@ const FilesTable = ({
             unitId={unitId}
           />
         ),
-        enableGrouping: false,
         header: filesColumns.actions.header,
         meta: { width: filesColumns.actions.width },
         id: "actions",

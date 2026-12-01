@@ -48,6 +48,7 @@ motd.yaml
 # No suite writes this any more, but a stale one from before the cutover holds live tokens.
 storageState.json
 /test-results
+/playwright-report
 
 # Etc
 tsconfig.tsbuildinfo
@@ -56,6 +57,9 @@ tsconfig.tsbuildinfo
 # Sentry Config File
 .sentryclirc
 
-# LLM
-.claude
-.playwright-cli
+# Claude Code
+.claude/settings.local.json
+.claude/worktrees/
+
+# Playwright CLI output (may contain credentials)
+.playwright-cli/

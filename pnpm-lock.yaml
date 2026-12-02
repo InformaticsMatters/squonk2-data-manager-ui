@@ -108,8 +108,8 @@ importers:
         specifier: 1.11.23
         version: 1.11.23
       filesize:
-        specifier: 11.0.33
-        version: 11.0.33
+        specifier: 11.0.35
+        version: 11.0.35
       immer:
         specifier: 11.2.7
         version: 11.2.7
@@ -3820,8 +3820,8 @@ packages:
     resolution: {integrity: sha512-QgXo+mXTe8ljeqUFaX3QVHc5osSItJ/Km+xpocx0aSqWGMSCf6qYs/VnzZgS864Pjn5iceMRFigeAV7AfTlaig==}
     engines: {node: '>= 12'}
 
-  filesize@11.0.33:
-    resolution: {integrity: sha512-EVfT6unvzJUIxVoTN+xKdIpZOYH6jMao1g+Uym58eJMNzh2bxC/5Y9X4IP2nkXNV5UYr22fkOLVhBzkUW3UliQ==}
+  filesize@11.0.35:
+    resolution: {integrity: sha512-nYIrQN/m4a0VYYoUeENvFf8mCDaB9PNbKETinw4DRdBcX5yB2nY3YtFz9iMfg/YDQWyYPOn/THVtsqLN/IH0Ag==}
     engines: {node: '>= 10.8.0'}
 
   fill-range@7.1.1:
@@ -10686,7 +10686,7 @@ snapshots:
     dependencies:
       tslib: 2.8.1
 
-  filesize@11.0.33: {}
+  filesize@11.0.35: {}
 
   fill-range@7.1.1:
     dependencies:

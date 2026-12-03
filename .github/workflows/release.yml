@@ -49,20 +49,28 @@ jobs:
           node-version: 26.14.0
           cache: pnpm
 
-      - name: Upgrade npm to latest
-        run: npm install -g npm@latest
-
       - name: Install dependencies
         run: pnpm ci
 
+      # Runs the pinned CLI rather than cycjimmy/semantic-release-action, which always runs on
+      # GitHub's node24 runtime and installs its own copy of semantic-release.
       - name: Semantic Release
-        uses: cycjimmy/semantic-release-action@v6.0.0
         id: semantic
         env:
           GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
           HUSKY: 0
-          SEMANTIC_RELEASE_DEBUG: true
+        run: |
+          pnpm exec semantic-release --debug
+          # @semantic-release/git tags its release commit; release commits are [skip ci], so a
+          # tag on HEAD only exists when this run published.
+          version=$(git tag --points-at HEAD | head -n 1)
+          if [ -n "$version" ]; then
+            echo "new_release_published=true" >> "$GITHUB_OUTPUT"
+            echo "new_release_version=$version" >> "$GITHUB_OUTPUT"
+          else
+            echo "new_release_published=false" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Capture release SHA
         id: release-sha

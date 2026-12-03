@@ -64,7 +64,7 @@
     "@rjsf/mui": "6.11.1",
     "@rjsf/utils": "6.11.1",
     "@rjsf/validator-ajv8": "6.11.1",
-    "@sentry/nextjs": "10.78.0",
+    "@sentry/nextjs": "11.23.0",
     "@squonk/mui-theme": "6.1.0",
     "@tanstack/match-sorter-utils": "9.2.6",
     "@tanstack/react-form": "1.33.6",

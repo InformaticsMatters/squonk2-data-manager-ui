@@ -11,6 +11,15 @@ if (!input || !outputRoot || !runtimeRoot) {
 
 const generatedRoot = path.resolve(outputRoot, "generated");
 
+// Every operation in both specs carries `x-semantic-name`; failing here beats generating `undefined`.
+const semanticName = (operation: Record<string, unknown>) => {
+  const name = operation["x-semantic-name"];
+  if (typeof name !== "string") {
+    throw new TypeError(`Operation ${String(operation.operationId)} has no x-semantic-name`);
+  }
+  return name;
+};
+
 export default defineConfig({
   zod: {
     input: { target: input, unsafeDisableValidation: true },
@@ -29,7 +38,7 @@ export default defineConfig({
   //     client: "react-query",
   //     httpClient: "fetch",
   //     override: {
-  //       operationName: (operation) => operation["x-semantic-name"],
+  //       operationName: semanticName,
   //       mutator: { path: path.resolve(runtimeRoot, "fetch.ts"), name: "customFetch" },
   //       aliasCombinedTypes: false,
   //       query: { useSuspenseQuery: true, useInvalidate: true, shouldSplitQueryKey: true },
@@ -45,7 +54,7 @@ export default defineConfig({
       client: "react-query",
       httpClient: "axios",
       override: {
-        operationName: (operation) => operation["x-semantic-name"],
+        operationName: semanticName,
         mutator: { path: path.resolve(runtimeRoot, "axios.ts"), name: "customInstance" },
         aliasCombinedTypes: false,
         query: { useSuspenseQuery: true, useInvalidate: true, shouldSplitQueryKey: true },

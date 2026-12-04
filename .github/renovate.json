@@ -13,7 +13,7 @@
     ":disableRateLimiting"
   ],
   "labels": ["dependencies"],
-  "constraints": { "node": "24.22.1", "pnpm": "11.29.0" },
+  "constraints": { "node": "26.14.0", "pnpm": "11.29.0" },
   "baseBranchPatterns": ["dev"],
   "minimumReleaseAge": "1 days",
   "vulnerabilityAlerts": { "labels": ["dependencies", "security"], "semanticCommitType": "fix" },

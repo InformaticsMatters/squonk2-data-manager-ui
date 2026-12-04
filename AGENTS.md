@@ -12,7 +12,7 @@ The app has its own git repository (InformaticsMatters/squonk2-data-manager-ui),
 
 - Next.js 16 using the **Pages Router** (`src/pages/`), not the App Router.
 - React 19, Material-UI v9, Emotion (CSS-in-JS, `jsxImportSource: @emotion/react`), TanStack Query/Form/Table.
-- Package manager: **pnpm** (Node 24). Run commands from this app directory.
+- Package manager: **pnpm** (Node 26). Run commands from this app directory.
 - Auth: better-auth client using keycloak on the front-end
 - API clients are generated with Orval and committed as application source under `src/api/data-manager` and `src/api/account-server`. Import their root, tag, Fetch, and Zod interfaces through `@/api/...`; keep handwritten runtime adapters under `src/api/runtime` outside the replaceable generated trees.
 

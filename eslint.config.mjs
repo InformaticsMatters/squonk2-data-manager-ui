@@ -22,29 +22,6 @@ const appConfig = config.map((entry) => {
   if (entry.name === "base-rules") {
     return {
       ...entry,
-      settings: {
-        ...entry.settings,
-        "import-x/resolver": {
-          ...entry.settings["import-x/resolver"],
-          // The resolver matches export conditions literally, so it skips TypeScript's versioned
-          // `types@>=5.5` (used by jotai v3) and resolves every entry point to one fallback stub.
-          typescript: {
-            conditionNames: [
-              "types@>=5.5",
-              "types",
-              "import",
-              "esm2020",
-              "es2020",
-              "es2015",
-              "require",
-              "node",
-              "node-addons",
-              "browser",
-              "default",
-            ],
-          },
-        },
-      },
       rules: { ...entry.rules, "simple-import-sort/imports": ["warn", { groups: importGroups }] },
     };
   }

@@ -95,6 +95,7 @@ jobs:
         {
           echo 'body<<EOF'
           cat .next/analyze/__bundle_analysis_comment.txt
+          echo # the file has no trailing newline, so EOF must start a fresh line
           echo EOF
         } >> "$GITHUB_OUTPUT"
 

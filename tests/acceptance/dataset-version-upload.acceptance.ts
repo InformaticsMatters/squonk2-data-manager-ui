@@ -48,7 +48,8 @@ const dropFile = async (page: Page, name: string) => {
     });
 };
 
-const upload = (page: Page) => versionDialog(page).getByRole("button", { name: "Upload" });
+const upload = (page: Page) =>
+  versionDialog(page).getByRole("button", { name: "Upload", exact: true });
 
 type Diagnostics = {
   requests: { method: string; path: string }[];

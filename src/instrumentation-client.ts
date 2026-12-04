@@ -4,6 +4,8 @@
 
 import * as Sentry from "@sentry/nextjs";
 
+import { dataCollection } from "./application/sentryDataCollection";
+
 Sentry.init({
   dsn: "https://37d3971d8a834f7c95b6148a6171726a@o368956.ingest.sentry.io/6188250",
 
@@ -18,8 +20,7 @@ Sentry.init({
   // Setting this option to true will print useful information to the console while you're setting up Sentry.
   debug: false,
 
-  // Keep user IP address inference disabled unless explicitly opted in.
-  sendDefaultPii: false,
+  dataCollection,
 
   replaysOnErrorSampleRate: 1,
 

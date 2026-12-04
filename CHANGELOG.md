@@ -1,3 +1,10 @@
+## [7.2.4-dev.1](https://github.com/InformaticsMatters/squonk2-data-manager-ui/compare/7.2.3...7.2.4-dev.1) (2026-12-04)
+
+
+### Bug Fixes
+
+* **deps:** update @sentry/nextjs to v11 ([d821094](https://github.com/InformaticsMatters/squonk2-data-manager-ui/commit/d8210949452a52c2563f55fc735c57c29bd7d5e3))
+
 ## [7.2.3](https://github.com/InformaticsMatters/squonk2-data-manager-ui/compare/7.2.2...7.2.3) (2026-12-01)
 
 

@@ -8,7 +8,10 @@ import { fileRejectionMessages } from "../../src/projects/fileRejections";
 const rejection = (
   name: string,
   ...errors: { code: string; message: string }[]
-): FileRejection => ({ errors, file: new File([], name) });
+): FileRejection => ({
+  errors,
+  file: Object.assign(new File([], name), { path: `./${name}`, relativePath: `./${name}` }),
+});
 
 const tooLarge = { code: "file-too-large", message: "File is larger than 1048576 bytes" };
 const wrongType = { code: "file-invalid-type", message: "File type must be chemical/x-mdl-sdfile" };

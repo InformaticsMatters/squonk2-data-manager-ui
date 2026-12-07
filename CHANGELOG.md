@@ -1,3 +1,13 @@
+## [7.2.4](https://github.com/InformaticsMatters/squonk2-data-manager-ui/compare/7.2.3...7.2.4) (2026-12-07)
+
+
+### Bug Fixes
+
+* **auth:** keep session cookies inside the application's base path ([58f4d49](https://github.com/InformaticsMatters/squonk2-data-manager-ui/commit/58f4d498019f95af0550a127062802e1e79a29cc)), closes [#1984](https://github.com/InformaticsMatters/squonk2-data-manager-ui/issues/1984)
+* **auth:** renew the API access token before it expires and on a refused token ([5623743](https://github.com/InformaticsMatters/squonk2-data-manager-ui/commit/56237438642644cc253a0177717472b508728b47)), closes [#2205](https://github.com/InformaticsMatters/squonk2-data-manager-ui/issues/2205)
+* **deps:** update @sentry/nextjs to v11 ([d821094](https://github.com/InformaticsMatters/squonk2-data-manager-ui/commit/d8210949452a52c2563f55fc735c57c29bd7d5e3))
+* **docs:** render breadcrumb links with the theme link colour ([7b3b234](https://github.com/InformaticsMatters/squonk2-data-manager-ui/commit/7b3b2341628dd0557dd69a706531371e16badc81))
+
 ## [7.2.4-dev.4](https://github.com/InformaticsMatters/squonk2-data-manager-ui/compare/7.2.4-dev.3...7.2.4-dev.4) (2026-12-07)
 
 

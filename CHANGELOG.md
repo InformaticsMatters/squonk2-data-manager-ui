@@ -1,3 +1,10 @@
+## [7.2.4-dev.2](https://github.com/InformaticsMatters/squonk2-data-manager-ui/compare/7.2.4-dev.1...7.2.4-dev.2) (2026-12-07)
+
+
+### Bug Fixes
+
+* **auth:** keep session cookies inside the application's base path ([58f4d49](https://github.com/InformaticsMatters/squonk2-data-manager-ui/commit/58f4d498019f95af0550a127062802e1e79a29cc)), closes [#1984](https://github.com/InformaticsMatters/squonk2-data-manager-ui/issues/1984)
+
 ## [7.2.4-dev.1](https://github.com/InformaticsMatters/squonk2-data-manager-ui/compare/7.2.3...7.2.4-dev.1) (2026-12-04)
 
 

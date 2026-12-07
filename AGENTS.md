@@ -12,7 +12,7 @@ The app has its own git repository (InformaticsMatters/squonk2-data-manager-ui),
 
 - Next.js 16 using the **Pages Router** (`src/pages/`), not the App Router.
 - React 19, Material-UI v9, Emotion (CSS-in-JS, `jsxImportSource: @emotion/react`), TanStack Query/Form/Table.
-- Package manager: **pnpm** (Node 24). Run commands from this app directory.
+- Package manager: **pnpm** (Node 26). Run commands from this app directory.
 - Auth: better-auth client using keycloak on the front-end
 - API clients are generated with Orval and committed as application source under `src/api/data-manager` and `src/api/account-server`. Import their root, tag, Fetch, and Zod interfaces through `@/api/...`; keep handwritten runtime adapters under `src/api/runtime` outside the replaceable generated trees.
 
@@ -83,12 +83,24 @@ Domain documentation uses a single-context layout. See `docs/agents/domain.md`.
 
 Use the playwright-cli to use the browser
 
+### Sentry
+
+Error reports are triaged with the `sentry` CLI (getsentry/cli), installed and authenticated per developer, not a project dependency. Follow the `sentry-triage` skill.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
-# This is NOT the Next.js you know
+## This is NOT the Next.js you know
 
 This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

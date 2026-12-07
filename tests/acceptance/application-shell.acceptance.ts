@@ -147,6 +147,30 @@ test("protected login returns to the exact canonical route and allowed query", a
   }
 });
 
+// The session's cookies carry the Keycloak tokens and run past 8 KB, which the event stream's
+// WebSocket handshake (HTTP/1.1, one `Cookie` line) is refused for by the ingress. The services that
+// share the application's host have no use for them, so they must not be sent there at all.
+test("the session's cookies stay inside the application's base path", async ({
+  context,
+  page,
+}, testInfo) => {
+  // A browser signed in before the cookies were scoped still holds them at the host root.
+  await context.addCookies([
+    { name: "better-auth.account_data", value: "legacy", url: new URL("/", homeUrl).href },
+  ]);
+  await login(page, "projects", testInfo);
+  await expect(page.getByRole("heading", { name: "Projects" })).toBeVisible();
+
+  const authCookieNames = async (url: string) =>
+    (await context.cookies(url))
+      .map(({ name }) => name)
+      .filter((name) => name.includes("better-auth."));
+
+  expect(await authCookieNames(acceptanceUrls.app)).not.toHaveLength(0);
+  expect(await authCookieNames(homeUrl)).not.toHaveLength(0);
+  expect(await authCookieNames(new URL("/event-stream/stream", homeUrl).href)).toHaveLength(0);
+});
+
 test("Home exits project scope and browser history restores the canonical project", async ({
   page,
 }, testInfo) => {

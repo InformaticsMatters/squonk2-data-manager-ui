@@ -1,3 +1,4 @@
+/* eslint-disable import-x/no-duplicates -- resolver misreads jotai's types@>=5.5 condition: https://github.com/import-js/eslint-import-resolver-typescript/issues/487 */
 import { useAtom } from "jotai";
 import { atomWithStorage } from "jotai/utils";
 

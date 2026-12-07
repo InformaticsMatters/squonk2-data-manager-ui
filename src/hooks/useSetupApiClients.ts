@@ -5,6 +5,7 @@ import { setAuthToken as setDMAuthToken } from "@/api/data-manager";
 
 import { captureException } from "@sentry/nextjs";
 
+import { createAccessTokenRenewal } from "../api/runtime/accessTokenRenewal";
 import { authClient } from "../lib/auth-client";
 import { releaseTokenGate } from "../utils/api/tokenGate";
 
@@ -29,9 +30,53 @@ export class AccessTokenUnavailableError extends Error {
   }
 }
 
+const lapseListeners = new Set<() => void>();
+
+const accessToken = createAccessTokenRenewal({
+  issue: async () => {
+    const { data, error } = await authClient.getAccessToken({ useAccountCookie: true });
+    const token = data?.accessToken;
+    if (!token) {
+      // The client resolves HTTP failures rather than rejecting them, so the server's answer
+      // arrives here beside an absent token rather than in the catch.
+      throw new AccessTokenUnavailableError(error ?? undefined);
+    }
+    return {
+      token,
+      expiresAt: data.accessTokenExpiresAt
+        ? new Date(data.accessTokenExpiresAt).getTime()
+        : undefined,
+    };
+  },
+  install: (token) => {
+    setDMAuthToken(token);
+    setASAuthToken(token);
+  },
+  lapse: (error) => {
+    captureException(error);
+    console.error("Could not obtain an access token for this session", error);
+    // A page that was already working can lose its token here, so every mounted boundary has to
+    // hear it and take the same re-authentication path a failure at setup takes.
+    lapseListeners.forEach((notify) => notify());
+  },
+});
+
+/** A new access token for a caller who already holds one, shared by everyone asking at once. */
+export const renewAccessToken = accessToken.renewHeld;
+/** Renews the access token when it is about to expire, so a long-open page keeps working. */
+export const renewAccessTokenIfDue = accessToken.renewIfDue;
+
 export const useSetupApiClients = () => {
   const { data: session, isPending } = authClient.useSession();
   const [status, setStatus] = useState<"error" | "pending" | "ready">("pending");
+
+  useEffect(() => {
+    const onLapse = () => setStatus("error");
+    lapseListeners.add(onLapse);
+    return () => {
+      lapseListeners.delete(onLapse);
+    };
+  }, []);
 
   useEffect(() => {
     let isCurrent = true;
@@ -51,40 +96,25 @@ export const useSetupApiClients = () => {
     };
 
     if (!session) {
-      setDMAuthToken("");
-      setASAuthToken("");
+      accessToken.forget();
       completeSetup("ready");
       return () => {
         isCurrent = false;
       };
     }
 
-    void authClient
-      .getAccessToken({ useAccountCookie: true })
-      .then(({ data, error }) => {
-        if (!isCurrent) {
-          return;
+    accessToken.renew().then(
+      () => {
+        if (isCurrent) {
+          completeSetup("ready");
         }
-        const token = data?.accessToken;
-        if (!token) {
-          // The client resolves HTTP failures rather than rejecting them, so the server's answer
-          // arrives here beside an absent token rather than in the catch.
-          throw new AccessTokenUnavailableError(error ?? undefined);
+      },
+      () => {
+        if (isCurrent) {
+          completeSetup("error");
         }
-        setDMAuthToken(token);
-        setASAuthToken(token);
-        completeSetup("ready");
-      })
-      .catch((error: unknown) => {
-        if (!isCurrent) {
-          return;
-        }
-        captureException(error);
-        console.error("Could not obtain an access token for this session", error);
-        setDMAuthToken("");
-        setASAuthToken("");
-        completeSetup("error");
-      });
+      },
+    );
 
     return () => {
       isCurrent = false;

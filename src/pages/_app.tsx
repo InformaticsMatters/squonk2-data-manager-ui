@@ -13,6 +13,7 @@ import { enableMapSet } from "immer";
 import { type AppProps } from "next/app";
 import Head from "next/head";
 
+import { renewOnTokenRefusal } from "../api/runtime/accessTokenRenewal";
 import { isTransientTransportFailure } from "../api/runtime/classifyTransportFailure";
 import { type ApiServers, loadApiServers, readApiServers } from "../application/apiServers";
 import { PagePolicyComposer, type PolicyAppComponent } from "../application/PagePolicyComposer";
@@ -22,6 +23,7 @@ import { ThemeProviders } from "../components/app/ThemeProviders";
 import { PageHead } from "../components/PageHead";
 import { openSansFont, ralewayFont } from "../constants/fonts";
 import { MDXComponentProvider } from "../context/MDXComponentProvider";
+import { renewAccessToken, renewAccessTokenIfDue } from "../hooks/useSetupApiClients";
 import { awaitTokenGate } from "../utils/api/tokenGate";
 
 // next/font must be called from a module the Next build transforms, so the fonts are declared here
@@ -68,6 +70,7 @@ const makeGateInterceptor = (instance: typeof DM_INSTANCE) => {
   ) => {
     await awaitApiServers();
     await awaitTokenGate();
+    await renewAccessTokenIfDue();
     config.baseURL = instance.defaults.baseURL;
     const auth = instance.defaults.headers.common.Authorization as string | undefined;
     if (auth) {
@@ -80,6 +83,8 @@ const makeGateInterceptor = (instance: typeof DM_INSTANCE) => {
 };
 DM_INSTANCE.interceptors.request.use(makeGateInterceptor(DM_INSTANCE));
 AS_INSTANCE.interceptors.request.use(makeGateInterceptor(AS_INSTANCE));
+renewOnTokenRefusal(DM_INSTANCE, renewAccessToken);
+renewOnTokenRefusal(AS_INSTANCE, renewAccessToken);
 
 enableMapSet();
 

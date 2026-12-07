@@ -1,3 +1,10 @@
+## [7.2.4-dev.3](https://github.com/InformaticsMatters/squonk2-data-manager-ui/compare/7.2.4-dev.2...7.2.4-dev.3) (2026-12-07)
+
+
+### Bug Fixes
+
+* **docs:** render breadcrumb links with the theme link colour ([7b3b234](https://github.com/InformaticsMatters/squonk2-data-manager-ui/commit/7b3b2341628dd0557dd69a706531371e16badc81))
+
 ## [7.2.4-dev.2](https://github.com/InformaticsMatters/squonk2-data-manager-ui/compare/7.2.4-dev.1...7.2.4-dev.2) (2026-12-07)
 
 

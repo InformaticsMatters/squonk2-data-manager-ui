@@ -83,6 +83,10 @@ Domain documentation uses a single-context layout. See `docs/agents/domain.md`.
 
 Use the playwright-cli to use the browser
 
+### Sentry
+
+Error reports are triaged with the `sentry` CLI (getsentry/cli), installed and authenticated per developer, not a project dependency. Follow the `sentry-triage` skill.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know

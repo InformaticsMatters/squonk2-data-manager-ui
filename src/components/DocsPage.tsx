@@ -11,6 +11,7 @@ import {
 } from "../content/docs/manifest";
 import { DocsNav } from "./DocsNav";
 import { NextIcon, PreviousIcon } from "./icons";
+import { NextLink } from "./NextLink";
 import { PageHead } from "./PageHead";
 
 /** Where this page sits, as the trail of ancestors that leads to it. */
@@ -26,15 +27,9 @@ const DocsBreadcrumb = ({
   ancestors.length === 0 ? null : (
     <Breadcrumbs sx={{ mb: 2 }}>
       {ancestors.map((ancestor) => (
-        <Typography
-          color="text.secondary"
-          component={Link}
-          href={ancestor.href}
-          key={ancestor.href}
-          variant="body2"
-        >
+        <NextLink component="a" href={ancestor.href} key={ancestor.href} variant="body2">
           {ancestor.title}
-        </Typography>
+        </NextLink>
       ))}
       <Typography color="text.primary" variant="body2">
         {node.title}

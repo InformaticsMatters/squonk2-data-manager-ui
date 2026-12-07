@@ -1,3 +1,10 @@
+## [7.2.5-dev.1](https://github.com/InformaticsMatters/squonk2-data-manager-ui/compare/7.2.4...7.2.5-dev.1) (2026-12-07)
+
+
+### Bug Fixes
+
+* **event-stream:** connect on every page, not only inside a workspace ([3a157bf](https://github.com/InformaticsMatters/squonk2-data-manager-ui/commit/3a157bfa282158d0683d613b9e8ba6889c9a75f6))
+
 ## [7.2.4](https://github.com/InformaticsMatters/squonk2-data-manager-ui/compare/7.2.3...7.2.4) (2026-12-07)
 
 

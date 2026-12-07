@@ -34,7 +34,11 @@ const lapseListeners = new Set<() => void>();
 
 const accessToken = createAccessTokenRenewal({
   issue: async () => {
-    const { data, error } = await authClient.getAccessToken({ useAccountCookie: true });
+    const { data, error } = await authClient.getAccessToken({
+      useAccountCookie: true,
+      // Lets a server that missed Keycloak's discovery at startup retry it; see `getKeycloakTokens`.
+      fetchOptions: { query: { provider: "keycloak" } },
+    });
     const token = data?.accessToken;
     if (!token) {
       // The client resolves HTTP failures rather than rejecting them, so the server's answer

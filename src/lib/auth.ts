@@ -147,3 +147,19 @@ export const auth = betterAuth({
 });
 
 export type Auth = typeof auth;
+
+/**
+ * The signed-in caller's Keycloak tokens, refreshed when due. This deployment configures no
+ * database, so better-auth keeps them in a signed cookie, and reads them from there only when the
+ * caller asks for that source.
+ */
+export const getKeycloakTokens = (headers: Headers) =>
+  auth.api.getAccessToken({
+    body: { useAccountCookie: true },
+    // If Keycloak's discovery document could not be fetched when this server started, better-auth
+    // leaves Keycloak out and re-fetches it only for a request that names it; without this the
+    // server answers "Provider keycloak is not supported" until it restarts. The body cannot carry
+    // the name: this endpoint refuses fields it does not define.
+    query: { provider: "keycloak" },
+    headers,
+  });

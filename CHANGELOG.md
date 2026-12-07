@@ -1,3 +1,10 @@
+## [7.2.4-dev.4](https://github.com/InformaticsMatters/squonk2-data-manager-ui/compare/7.2.4-dev.3...7.2.4-dev.4) (2026-12-07)
+
+
+### Bug Fixes
+
+* **auth:** renew the API access token before it expires and on a refused token ([5623743](https://github.com/InformaticsMatters/squonk2-data-manager-ui/commit/56237438642644cc253a0177717472b508728b47)), closes [#2205](https://github.com/InformaticsMatters/squonk2-data-manager-ui/issues/2205)
+
 ## [7.2.4-dev.3](https://github.com/InformaticsMatters/squonk2-data-manager-ui/compare/7.2.4-dev.2...7.2.4-dev.3) (2026-12-07)
 
 

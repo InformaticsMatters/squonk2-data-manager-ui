@@ -1,9 +1,11 @@
 import { captureException } from "@sentry/nextjs";
 import { betterAuth } from "better-auth";
+import { createAuthMiddleware } from "better-auth/api";
+import { parseCookies, SECURE_COOKIE_PREFIX } from "better-auth/cookies";
 import { genericOAuth, keycloak } from "better-auth/plugins";
 import { jwtDecode } from "jwt-decode";
 
-import { withBasePath } from "../utils/app/basePath";
+import { getBasePath, withBasePath } from "../utils/app/basePath";
 
 // `new URL` throws on an undefined base, and this module is imported while `next build` collects
 // page data — a build that deliberately carries no runtime configuration, since the image is built
@@ -16,6 +18,8 @@ const absoluteAppUrl = (path: string) =>
   process.env.BETTER_AUTH_BASE_URL
     ? new URL(withBasePath(path), process.env.BETTER_AUTH_BASE_URL).href
     : undefined;
+
+const basePath = getBasePath();
 
 const keycloakRedirectURI = absoluteAppUrl("/api/auth/callback/keycloak");
 
@@ -58,6 +62,31 @@ export const auth = betterAuth({
   // counter for every sign-in, because a callback is reached by redirect and carries no forwarded
   // address to distinguish them; turning the limit off is that operator's deliberate choice.
   rateLimit: { enabled: process.env.BETTER_AUTH_RATE_LIMIT_ENABLED !== "false" },
+
+  // The cookies carry the Keycloak tokens and run past 8 KB. Scoped to the host root they reach
+  // every service behind the same ingress, and the event stream's WebSocket handshake — HTTP/1.1,
+  // one `Cookie` line — is refused with a 400 once that line outgrows nginx's header buffer.
+  advanced: { defaultCookieAttributes: { path: basePath || "/" } },
+
+  // A browser signed in before the cookies were scoped still holds them at the host root, where
+  // they keep breaking the event stream and outlive a logout that only expires the scoped ones.
+  // Every auth request expires those copies; the scoped cookies of the same name are untouched.
+  hooks: {
+    // eslint-disable-next-line @typescript-eslint/require-await
+    after: createAuthMiddleware(async (ctx) => {
+      if (!basePath) {
+        return;
+      }
+      // ponytail: remove once pre-scoping cookies have expired — the longest-lived, session_token
+      // and the account_data cookie cache, last 7 days, so a week after this release is deployed.
+      for (const name of parseCookies(ctx.headers?.get("cookie") ?? "").keys()) {
+        if (name.includes("better-auth.")) {
+          const secure = name.startsWith(SECURE_COOKIE_PREFIX);
+          ctx.setCookie(name, "", { path: "/", maxAge: 0, secure });
+        }
+      }
+    }),
+  },
 
   plugins: [
     genericOAuth({

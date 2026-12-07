@@ -97,18 +97,14 @@ test.describe("production page compositions", () => {
     expect(elementChildren(shell).map((child) => child.type)).toEqual([ApiClientSetup]);
   });
 
-  test("gives a plain application page authentication, API readiness, and the shell alone", () => {
-    // The shell holds no scope of its own in either composition, so an application page and a
-    // family page mount the same one: nothing here can put a selected unit or project back.
+  test("gives a plain application page authentication and API readiness alone", () => {
+    // Nothing here can put a selected unit or project back: the page is the boundary's only child.
     const authentication = createApplicationComposition("content");
     expect(authentication.type).toBe(AuthenticationBoundary);
 
     const apiReady = onlyElement(authentication);
     expect(apiReady.type).toBe(ApiClientReadyBoundary);
-
-    const applicationShell = onlyElement(apiReady);
-    expect((applicationShell.type as { name?: string }).name).toBe("ApplicationShell");
-    expect(Object.keys(applicationShell.props)).toEqual(["children"]);
+    expect(apiReady.props.children).toBe("content");
   });
 
   // Projects' project may not mount until the owning organisation has been adopted, and
@@ -130,13 +126,7 @@ test.describe("production page compositions", () => {
       const apiReady = onlyElement(authentication);
       expect(apiReady.type).toBe(ApiClientReadyBoundary);
 
-      // The event stream is mounted here, above both boundaries beneath it, so neither a family
-      // crash nor a suspending section can tear its connection down.
-      const applicationShell = onlyElement(apiReady);
-      expect((applicationShell.type as { name?: string }).name).toBe("ApplicationShell");
-      expect(Object.keys(applicationShell.props)).toEqual(["children"]);
-
-      const errorBoundary = onlyElement(applicationShell);
+      const errorBoundary = onlyElement(apiReady);
       expect(errorBoundary.type).toBe(ErrorBoundary);
 
       const suspense = onlyElement(errorBoundary);
@@ -150,8 +140,7 @@ test.describe("production page compositions", () => {
       // A section change must not reset the family's subtree: the project the URL names is read
       // once for the whole visit rather than once per section.
       const gate = createFamilyComposition(policy, "content");
-      const applicationShell = onlyElement(onlyElement(onlyElement(gate)));
-      const errorBoundary = onlyElement(applicationShell);
+      const errorBoundary = onlyElement(onlyElement(onlyElement(gate)));
 
       expect(errorBoundary.key).toBe(policy.kind);
     });

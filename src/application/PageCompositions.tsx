@@ -1,7 +1,6 @@
 import { type ComponentType, Fragment, type ReactNode, Suspense } from "react";
 
 import { ErrorBoundary } from "@sentry/nextjs";
-import dynamic from "next/dynamic";
 import NextError from "next/error";
 
 import { AdministrationSkeleton } from "../administration/AdministrationShell";
@@ -19,11 +18,6 @@ import { type FamilyPagePolicy } from "./familyRoute";
 import { FamilyRouteGate, FamilyRouteResolver } from "./FamilyRouteResolution";
 import { type PagePolicy } from "./pagePolicy";
 
-const EventStream = dynamic(
-  () => import("../components/eventStream/EventStream").then((module) => module.EventStream),
-  { ssr: false },
-);
-
 /**
  * What a family puts around its own content, for the families that need anything at all.
  *
@@ -36,25 +30,6 @@ const EventStream = dynamic(
 const familyShells: Partial<
   Record<FamilyPagePolicy["kind"], ComponentType<{ children: ReactNode }>>
 > = { administration: AdministrationWorkspace, projects: ProjectOrganisationBoundary };
-
-/**
- * What every authenticated page is wrapped in, whatever it addresses.
- *
- * It holds no scope of its own. The shell used to mount a hook that read a product and wrote the
- * selected unit and organisation back into global state, which is exactly how the shell's identity
- * could come to disagree with the resource in the URL. Identity is now the persisted organisation
- * alone, resolved through its generated query, and every other scope belongs to a route.
- *
- * It mounts the event stream, which is why it sits above the family's error boundary and Suspense
- * rather than inside them: a connection opened once per authenticated session must survive a
- * workspace change, a section change, and a family crash the caller navigates away from.
- */
-const ApplicationShell = ({ children }: { children: ReactNode }) => (
-  <>
-    <EventStream />
-    {children}
-  </>
-);
 
 export const createPublicComposition = (children: ReactNode) => (
   <>
@@ -81,9 +56,7 @@ const familySkeleton = (policy: FamilyPagePolicy) => {
 
 export const createApplicationComposition = (children: ReactNode) => (
   <AuthenticationBoundary fallback={<CenterLoader />}>
-    <ApiClientReadyBoundary fallback={<CenterLoader />}>
-      <ApplicationShell>{children}</ApplicationShell>
-    </ApiClientReadyBoundary>
+    <ApiClientReadyBoundary fallback={<CenterLoader />}>{children}</ApiClientReadyBoundary>
   </AuthenticationBoundary>
 );
 
@@ -94,19 +67,17 @@ export const createFamilyComposition = (policy: FamilyPagePolicy, children: Reac
     <FamilyRouteGate fallback={skeleton}>
       <AuthenticationBoundary fallback={skeleton}>
         <ApiClientReadyBoundary fallback={skeleton}>
-          <ApplicationShell>
-            {/*
-              Keyed on the family alone. Keeping the isolation that matters — a crashed workspace
-              resets when the caller leaves it — while a section change no longer resets the
-              family's subtree, its route context or its cached reads. Each section is a distinct
-              page component, so React still unmounts the previous section's own content.
-            */}
-            <ErrorBoundary fallback={<NextError statusCode={500} />} key={policy.kind}>
-              <Suspense fallback={skeleton}>
-                <FamilyShell>{children}</FamilyShell>
-              </Suspense>
-            </ErrorBoundary>
-          </ApplicationShell>
+          {/*
+            Keyed on the family alone. Keeping the isolation that matters — a crashed workspace
+            resets when the caller leaves it — while a section change no longer resets the
+            family's subtree, its route context or its cached reads. Each section is a distinct
+            page component, so React still unmounts the previous section's own content.
+          */}
+          <ErrorBoundary fallback={<NextError statusCode={500} />} key={policy.kind}>
+            <Suspense fallback={skeleton}>
+              <FamilyShell>{children}</FamilyShell>
+            </Suspense>
+          </ErrorBoundary>
         </ApiClientReadyBoundary>
       </AuthenticationBoundary>
     </FamilyRouteGate>

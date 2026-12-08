@@ -171,6 +171,38 @@ test("the session's cookies stay inside the application's base path", async ({
   expect(await authCookieNames(new URL("/event-stream/stream", homeUrl).href)).toHaveLength(0);
 });
 
+// The harness reports the event stream as not present (#1984), so this journey installs it in the
+// browser alone and observes the stream being looked up — the step that precedes every connection.
+test("a signed-in caller loading Home directly connects to the event stream", async ({
+  page,
+}, testInfo) => {
+  await page.route("**/event-stream/version", (route) =>
+    route.fulfill({ json: { name: "acceptance", protocol: "WEBSOCKET", version: "1.0.0" } }),
+  );
+  let streamLookups = 0;
+  await page.route("**/event-stream", (route) => {
+    streamLookups += 1;
+    return route.fulfill({
+      json: {
+        format: "JSON_STRING",
+        id: 1,
+        location: "wss://127.0.0.1:9/event-stream/acceptance",
+        name: "acceptance",
+      },
+    });
+  });
+
+  await login(page, "projects", testInfo);
+  await expect(page.getByRole("heading", { name: "Projects" })).toBeVisible();
+  await expect.poll(() => streamLookups).toBeGreaterThan(0);
+
+  streamLookups = 0;
+  await page.goto(homeUrl);
+  await expect(page.getByRole("heading", { name: "Documentation" })).toBeVisible();
+
+  await expect.poll(() => streamLookups).toBeGreaterThan(0);
+});
+
 test("Home exits project scope and browser history restores the canonical project", async ({
   page,
 }, testInfo) => {

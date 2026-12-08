@@ -2,6 +2,7 @@ import { Activity, type ReactNode } from "react";
 
 import { Box, LinearProgress, NoSsr, useMediaQuery, useTheme } from "@mui/material";
 import { useAtomValue } from "jotai";
+import dynamic from "next/dynamic";
 
 import {
   EventStreamSidebar,
@@ -13,6 +14,18 @@ import { eventStreamSidebarOpenAtom } from "../state/eventStream";
 import { Footer } from "./Footer";
 import Header from "./Header";
 import { RoleBanner } from "./RoleBanner";
+
+/**
+ * The event stream belongs to the chrome, not to a branch beneath it: mounted once per page load, a
+ * signed-in caller is connected on every page — Home and the documentation included — and the
+ * connection survives a workspace change, a section change, a family crash, and crossing between a
+ * public page and a workspace. It opens nothing until a session gives the caller an account server
+ * role, and its requests wait for the API clients' token like every other.
+ */
+const EventStream = dynamic(
+  () => import("../components/eventStream/EventStream").then((module) => module.EventStream),
+  { ssr: false },
+);
 
 export interface LayoutProps {
   children: ReactNode;
@@ -29,6 +42,7 @@ const Layout = ({ children }: LayoutProps) => {
 
   return (
     <Box sx={{ display: "flex", flexDirection: "column", minHeight: "100vh" }}>
+      <EventStream />
       <Box sx={{ zIndex: 1, displayPrint: "none" }}>
         <Header />
       </Box>

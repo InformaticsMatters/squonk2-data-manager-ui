@@ -1,7 +1,7 @@
 import { fromNodeHeaders } from "better-auth/node";
 import { type NextApiHandler } from "next";
 
-import { auth } from "../../../lib/auth";
+import { auth, getKeycloakTokens } from "../../../lib/auth";
 import { withBasePath } from "../../../utils/app/basePath";
 
 /**
@@ -15,10 +15,7 @@ import { withBasePath } from "../../../utils/app/basePath";
  */
 const readIdToken = async (headers: Headers) => {
   try {
-    const { idToken } = await auth.api.getAccessToken({
-      body: { useAccountCookie: true },
-      headers,
-    });
+    const { idToken } = await getKeycloakTokens(headers);
     return idToken;
   } catch {
     // Nobody is signed in here any more, or Keycloak would not renew this account's tokens. The
@@ -51,6 +48,8 @@ const handler: NextApiHandler = async (req, res) => {
     res.setHeader("Set-Cookie", setCookies);
   }
 
+  // Keycloak is only here on a server that missed its discovery at startup because `readIdToken`,
+  // above, asked for it by name; keep this lookup after that call.
   const { socialProviders } = await auth.$context;
   const keycloak = socialProviders.find((provider) => provider.id === "keycloak");
   const endSessionUrl = await keycloak?.createEndSessionURL?.({ idToken });

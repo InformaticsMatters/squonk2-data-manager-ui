@@ -7,11 +7,9 @@ import * as Sentry from "@sentry/nextjs";
 import { dataCollection } from "./application/sentryDataCollection";
 
 Sentry.init({
-  dsn: "https://37d3971d8a834f7c95b6148a6171726a@o368956.ingest.sentry.io/6188250",
-
-  // Errors reach Sentry from builds only; a dev server's throwaway failures are not the project's
-  // to carry. NODE_ENV is "production" for `next build`, so a locally served build still reports.
-  enabled: process.env.NODE_ENV === "production",
+  // Only the release image reports: its Dockerfile sets the DSN, which `next build` inlines. Every
+  // other build (acceptance, smoke, CI, local) has none, and Sentry sends nothing without a DSN.
+  dsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
 
   // Tracing is sampled down in production: a trace on every request buys nothing a tenth does not,
   // and the quota is finite. Everything is traced in a build served locally, where volume is one.

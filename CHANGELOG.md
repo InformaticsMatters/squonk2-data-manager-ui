@@ -1,3 +1,10 @@
+## [7.2.5-dev.2](https://github.com/InformaticsMatters/squonk2-data-manager-ui/compare/7.2.5-dev.1...7.2.5-dev.2) (2026-12-08)
+
+
+### Bug Fixes
+
+* **auth:** recover Keycloak when its discovery failed at server start ([606f62f](https://github.com/InformaticsMatters/squonk2-data-manager-ui/commit/606f62f438181b590b4bae1f8a2293a5fd099d96)), closes [#2206](https://github.com/InformaticsMatters/squonk2-data-manager-ui/issues/2206)
+
 ## [7.2.5-dev.1](https://github.com/InformaticsMatters/squonk2-data-manager-ui/compare/7.2.4...7.2.5-dev.1) (2026-12-07)
 
 

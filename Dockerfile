@@ -34,6 +34,10 @@ ENV GIT_SHA=${GIT_SHA:-""}
 ARG BASE_PATH
 ENV BASE_PATH=${BASE_PATH}
 
+# Sentry reports from this image only; test and local builds leave the DSN unset and stay silent.
+# A DSN is public (it ships in the browser bundle), so it belongs here, not in a secret.
+ENV NEXT_PUBLIC_SENTRY_DSN=https://37d3971d8a834f7c95b6148a6171726a@o368956.ingest.sentry.io/6188250
+
 # RUN npm i -g pnpm@11.2.2
 # Sentry uploads source maps and creates the release during `next build`, so its token has to be
 # here rather than in the runtime configuration the playbook mounts — by then the maps are gone.

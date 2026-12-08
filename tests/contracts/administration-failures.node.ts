@@ -60,6 +60,8 @@ const reads: {
   /** What a command reports for this fact where the service accounted for it with nothing. */
   commandCanned: RegExp | undefined;
   kind: TransportFailure["kind"];
+  /** Tells apart two facts of one kind in a test title. */
+  label?: string;
   relaysReason: boolean;
   retryable: boolean;
   severity: "error" | "warning";
@@ -136,13 +138,27 @@ const reads: {
     retryable: true,
     severity: "error",
   },
+  // A gateway or an unavailable service is passing; asking again is worth offering.
   {
-    canned: /service failed/u,
+    canned: /temporarily unavailable \(HTTP 503\)/u,
     cause: (body) => axiosFailure(503, body),
     commandCanned: /retry is available/u,
     kind: "server",
+    label: "server 503",
     relaysReason: false,
     retryable: true,
+    severity: "error",
+  },
+  // A service that failed handling the request has already been asked again automatically, so a
+  // Retry offered by hand would only fail the same way.
+  {
+    canned: /could not complete this request \(HTTP 500\)\. The error has been reported\./u,
+    cause: (body) => axiosFailure(500, body),
+    commandCanned: /retry is available/u,
+    kind: "server",
+    label: "server 500",
+    relaysReason: false,
+    retryable: false,
     severity: "error",
   },
   {
@@ -175,9 +191,9 @@ const reads: {
 ];
 
 test.describe("Administration read failures", () => {
-  for (const { canned, cause, kind, relaysReason, retryable, severity } of reads) {
+  for (const { canned, cause, kind, label, relaysReason, retryable, severity } of reads) {
     for (const { body, description, said } of bodies) {
-      test(`presents ${kind} against ${description}`, () => {
+      test(`presents ${label ?? kind} against ${description}`, () => {
         const failure = classifyTransportFailure(cause(body));
         expect(failure.kind, "the fact under test").toBe(kind);
 
@@ -241,9 +257,9 @@ test.describe("Administration command failures", () => {
   const resource = "unit unit-00000000-0000-4000-8000-000000000002";
   const unchanged = "The displayed resource has not changed";
 
-  for (const { cause, commandCanned, kind, relaysReason } of reads) {
+  for (const { cause, commandCanned, kind, label, relaysReason } of reads) {
     for (const { body, description, said } of bodies) {
-      test(`reports ${kind} against ${description}`, () => {
+      test(`reports ${label ?? kind} against ${description}`, () => {
         const message = administrationMutationFailureMessage(cause(body), "remove", resource);
         if (relaysReason && said !== null) {
           expect(message).toBe(`${said}. ${unchanged}.`);
@@ -293,9 +309,11 @@ test.describe("Administration command failures", () => {
 test.describe("degrade versus replace", () => {
   const subjects: AdministrationReadSubject[] = ["organisation", "subscription", "unit"];
 
-  for (const { cause, kind, retryable } of reads) {
-    if (retryable) {
-      test(`a ${kind} read keeps the frame for every subject`, () => {
+  // Whether a failure is the resource's own answer is not whether a Retry is offered: a server
+  // error offers none, yet it is no answer about the resource. Only a refusal is a warning.
+  for (const { cause, kind, label, severity } of reads) {
+    if (severity === "error") {
+      test(`a ${label ?? kind} read keeps the frame for every subject`, () => {
         for (const subject of subjects) {
           expect(
             decideAdministrationReadFailure(subject, classifyTransportFailure(cause({}))),
@@ -307,8 +325,8 @@ test.describe("degrade versus replace", () => {
   }
 
   test("a refused organisation read removes sections rather than the page", () => {
-    for (const { cause, kind, retryable } of reads) {
-      if (!retryable) {
+    for (const { cause, kind, severity } of reads) {
+      if (severity === "warning") {
         expect(
           decideAdministrationReadFailure("organisation", classifyTransportFailure(cause({}))),
           kind,
@@ -318,8 +336,8 @@ test.describe("degrade versus replace", () => {
   });
 
   test("a refused unit or subscription read replaces the page", () => {
-    for (const { cause, kind, retryable } of reads) {
-      if (!retryable) {
+    for (const { cause, kind, severity } of reads) {
+      if (severity === "warning") {
         const failure = classifyTransportFailure(cause({}));
         expect(decideAdministrationReadFailure("unit", failure), kind).toBe("replace");
         expect(decideAdministrationReadFailure("subscription", failure), kind).toBe("replace");

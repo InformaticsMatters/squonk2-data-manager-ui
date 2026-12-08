@@ -10,6 +10,23 @@ export type AdministrationFailurePresentation = {
   severity: "error" | "warning";
 };
 
+const transientServerStatuses = new Set([502, 503, 504]);
+
+/**
+ * The service answering for the resource itself. Every other failure is something that happened to
+ * the request, whether or not a Retry is offered for it.
+ */
+const refusalKinds = new Set<TransportFailure["kind"]>([
+  "bad-request",
+  "conflict",
+  "forbidden",
+  "method-not-allowed",
+  "not-found",
+  "token-refused",
+  "unprocessable",
+  "unsupported-media-type",
+]);
+
 export const presentAdministrationFailure = (
   failure: TransportFailure,
 ): AdministrationFailurePresentation => {
@@ -54,12 +71,21 @@ export const presentAdministrationFailure = (
         retryable: true,
         severity: "error",
       };
+    // A gateway or an unavailable service is passing, so asking again is worth offering. Any other
+    // server error has already been asked again automatically and reported, and would only fail
+    // the same way if asked by hand, so no Retry is offered for it.
     case "server":
-      return {
-        message: "The Administration service failed to respond. Retry this task.",
-        retryable: true,
-        severity: "error",
-      };
+      return transientServerStatuses.has(failure.status)
+        ? {
+            message: `The server is temporarily unavailable (HTTP ${failure.status}). Retry in a moment.`,
+            retryable: true,
+            severity: "error",
+          }
+        : {
+            message: `The server could not complete this request (HTTP ${failure.status}). The error has been reported.`,
+            retryable: false,
+            severity: "error",
+          };
     // Every one of these is the service refusing the request it was sent, so the same request can
     // never succeed and no Retry is offered for it. They were shown as data that could not be
     // loaded, with a Retry, while the transport had no kind for them.
@@ -86,11 +112,11 @@ export const presentAdministrationFailure = (
 
 /**
  * An authoritative read failure is answered by the addressed resource itself, so the task, its
- * navigation, and the canonical route survive. Every retryable failure stays with the task-level
- * retry boundary instead.
+ * navigation, and the canonical route survive. Every other failure stays with the task-level
+ * boundary instead, whether or not it offers a Retry.
  */
 export const administrationReadIsAuthoritative = (error: unknown): boolean =>
-  !presentAdministrationFailure(classifyTransportFailure(error)).retryable;
+  refusalKinds.has(classifyTransportFailure(error).kind);
 
 /**
  * Which resource a refused Administration read was about. The answer differs by subject, so the
@@ -118,7 +144,7 @@ export const decideAdministrationReadFailure = (
   subject: AdministrationReadSubject,
   failure: TransportFailure,
 ): "degrade" | "replace" | "retry" => {
-  if (presentAdministrationFailure(failure).retryable) {
+  if (!refusalKinds.has(failure.kind)) {
     return "retry";
   }
   return subject === "organisation" ? "degrade" : "replace";

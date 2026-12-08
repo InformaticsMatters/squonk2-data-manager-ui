@@ -159,3 +159,13 @@ const transientKinds = new Set<TransportFailure["kind"]>([
  */
 export const isTransientTransportFailure = (cause: unknown): boolean =>
   transientKinds.has(classifyTransportFailure(cause).kind);
+
+/**
+ * Whether this failure is a defect worth an engineer's attention: the service failing a request it
+ * was sent, or a value this client cannot read at all. A refusal is the service answering as
+ * designed, and a lost connection or a rate limit is the caller's circumstance.
+ */
+export const isReportableTransportFailure = (cause: unknown): boolean => {
+  const failure = classifyTransportFailure(cause);
+  return failure.kind === "server" || (failure.kind === "unknown" && failure.status === undefined);
+};

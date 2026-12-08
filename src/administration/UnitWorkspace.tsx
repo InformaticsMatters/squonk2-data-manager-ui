@@ -8,6 +8,7 @@ import { Stack, Typography } from "@mui/material";
 import { usePrefetchQuery, useQueryClient } from "@tanstack/react-query";
 
 import { AccessIcon, ChargesIcon, SubscriptionIcon, UsageIcon } from "../components/icons";
+import { SectionBoundary } from "../components/SectionBoundary";
 import { NavigationTab } from "../layouts/navigation/NavigationTab";
 import { unitTypeLabel } from "./accessControls";
 import {
@@ -18,9 +19,10 @@ import {
   addressedUnitRead,
   useAccessFacts,
 } from "./accessFacts";
+import { SectionFailure } from "./AdministrationShell";
 import { UnitChargeLedger } from "./ChargeLedgers";
 import { useAdoptOrganisation, useOrganisationInEffect } from "./organisationInEffect";
-import { AddressedResourceView, PageTitle, ResourceChip } from "./resources";
+import { AddressedResourceView, PageTitle, ResourceChip, SectionSkeleton } from "./resources";
 import { type AdministrationRoute, unitSectionHref, unitSections } from "./routes";
 import { resolveUnitOrganisationScope, type UnitOrganisationScope } from "./scope";
 import { SubscriptionSection, UnitSubscriptions } from "./Subscriptions";
@@ -161,7 +163,14 @@ const UnitIdentity = ({
           />
         ))}
       </Stack>
-      {children}
+      {/* A section fails beneath the tab strip rather than taking the unit's identity and tabs
+          with it, so the caller can still reach the unit's other sections. */}
+      <SectionBoundary
+        failure={(failure) => <SectionFailure {...failure} />}
+        skeleton={<SectionSkeleton />}
+      >
+        {children}
+      </SectionBoundary>
     </>
   );
 };

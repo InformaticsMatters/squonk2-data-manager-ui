@@ -292,6 +292,27 @@ test("a unit's usage report pivots between its users and its projects", async ({
   await expect(page.getByText("This report is read-only")).toHaveCount(0);
 });
 
+test("a failing unit section keeps the unit and its tabs, and says retrying will not help", async ({
+  page,
+  request,
+}, testInfo) => {
+  const subject = subjectFor(testInfo);
+  await request.post(`${acceptanceUrls.control}/scenario/${subject}/inventory-failure?status=500`);
+  await login(page, `${unitPath}/usage`, testInfo);
+
+  await expect(
+    page.getByText(
+      "The server could not complete this request (HTTP 500). The error has been reported.",
+    ),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Retry" })).toHaveCount(0);
+
+  // Only the section fails: the unit and its tabs stay, so a working section is one click away.
+  await unitTabs(page).getByRole("link", { name: "Access" }).click();
+  await expect(page.getByLabel("Unit name")).toHaveValue("Acceptance Unit");
+  await expect(page).toHaveURL(`${acceptanceUrls.app}${unitPath}/access`);
+});
+
 test("a refused unit read replaces the page rather than degrading it", async ({
   page,
   request,

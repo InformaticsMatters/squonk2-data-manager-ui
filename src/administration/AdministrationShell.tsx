@@ -21,7 +21,7 @@ import { type AdministrationRoute } from "./routes";
  * The frame outlives a section change, and so would the failure, so leaving the section that
  * failed clears it: the section navigated to reads for itself rather than inheriting the alert.
  */
-const SectionFailure = ({ error, retry }: { error: unknown; retry: () => void }) => {
+export const SectionFailure = ({ error, retry }: { error: unknown; retry: () => void }) => {
   const { asPath } = useRouter();
   const failedAt = useRef(asPath);
 

@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 
 import {
   classifyTransportFailure,
+  isReportableTransportFailure,
   isTransientTransportFailure,
   NetworkTransportError,
 } from "../../src/api/runtime/classifyTransportFailure";
@@ -110,6 +111,21 @@ test.describe("transport failure classification", () => {
       const cause = { isAxiosError: true, response: { status } };
       expect(isTransientTransportFailure(cause), String(status)).toBe(status === 429);
     }
+  });
+
+  // Reporting is for a defect: the service failing a request it was sent, or a value this client
+  // cannot read at all. A refusal is the service answering as designed, and a lost connection or a
+  // rate limit is the caller's circumstance, so neither is reported.
+  test("reports only server failures and values nothing here can read", () => {
+    for (const [status, kind] of statusCases) {
+      const cause = { isAxiosError: true, response: { status } };
+      expect(isReportableTransportFailure(cause), String(status)).toBe(kind === "server");
+    }
+    expect(isReportableTransportFailure(new Error("boom"))).toBe(true);
+    expect(isReportableTransportFailure(new NetworkTransportError(new Error("offline")))).toBe(
+      false,
+    );
+    expect(isReportableTransportFailure({ code: "ECONNABORTED", isAxiosError: true })).toBe(false);
   });
 
   test("preserves unknown explicit status", () => {

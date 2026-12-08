@@ -5,7 +5,7 @@ import { Readable } from "node:stream";
 import { createGunzip } from "node:zlib";
 import fetch from "node-fetch";
 
-import { auth } from "../../lib/auth";
+import { getKeycloakTokens } from "../../lib/auth";
 import { VIEWER_CONTENT_MAX_BYTES } from "../../projects/fileViewers";
 import { isResponseJson } from "./fetchHelpers";
 import { createErrorProps, describeTransportFailure } from "./serverSidePropsError";
@@ -66,10 +66,7 @@ const fetchAsCaller = async (
 > => {
   let accessToken;
   try {
-    const result = await auth.api.getAccessToken({
-      body: { useAccountCookie: true },
-      headers: fromNodeHeaders(req.headers),
-    });
+    const result = await getKeycloakTokens(fromNodeHeaders(req.headers));
     accessToken = result.accessToken;
   } catch (error) {
     captureException(error);

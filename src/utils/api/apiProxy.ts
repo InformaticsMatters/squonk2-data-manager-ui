@@ -5,19 +5,14 @@ import httpProxyMiddleware, {
   type NextHttpProxyMiddlewareOptions,
 } from "next-http-proxy-middleware";
 
-import { auth } from "../../lib/auth";
+import { getKeycloakTokens } from "../../lib/auth";
 
 type Path = `^/api/${string}`;
 type Headers = NonNullable<Parameters<typeof httpProxyMiddleware>[2]>["headers"];
 
 const getAccessTokenErrorWrapped = async (req: NextApiRequest) => {
   try {
-    const result = await auth.api.getAccessToken({
-      // This deployment configures no database, so better-auth keeps the provider's tokens in a
-      // signed cookie, and it only reads them from there when the caller asks for that source.
-      body: { useAccountCookie: true },
-      headers: fromNodeHeaders(req.headers),
-    });
+    const result = await getKeycloakTokens(fromNodeHeaders(req.headers));
     return result.accessToken;
   } catch {
     // User is not logged in — return undefined to allow unauthenticated requests

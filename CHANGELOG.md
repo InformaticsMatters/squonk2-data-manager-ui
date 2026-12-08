@@ -1,3 +1,12 @@
+## [7.2.5](https://github.com/InformaticsMatters/squonk2-data-manager-ui/compare/7.2.4...7.2.5) (2026-12-08)
+
+
+### Bug Fixes
+
+* **auth:** recover Keycloak when its discovery failed at server start ([606f62f](https://github.com/InformaticsMatters/squonk2-data-manager-ui/commit/606f62f438181b590b4bae1f8a2293a5fd099d96)), closes [#2206](https://github.com/InformaticsMatters/squonk2-data-manager-ui/issues/2206)
+* **event-stream:** connect on every page, not only inside a workspace ([3a157bf](https://github.com/InformaticsMatters/squonk2-data-manager-ui/commit/3a157bfa282158d0683d613b9e8ba6889c9a75f6))
+* **sentry:** report only from the release image ([4bec46c](https://github.com/InformaticsMatters/squonk2-data-manager-ui/commit/4bec46ce22967eb259a32b939c4493d1b3fc40ed))
+
 ## [7.2.5-dev.3](https://github.com/InformaticsMatters/squonk2-data-manager-ui/compare/7.2.5-dev.2...7.2.5-dev.3) (2026-12-08)
 
 

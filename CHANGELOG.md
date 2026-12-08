@@ -1,3 +1,10 @@
+## [7.2.5-dev.3](https://github.com/InformaticsMatters/squonk2-data-manager-ui/compare/7.2.5-dev.2...7.2.5-dev.3) (2026-12-08)
+
+
+### Bug Fixes
+
+* **sentry:** report only from the release image ([4bec46c](https://github.com/InformaticsMatters/squonk2-data-manager-ui/commit/4bec46ce22967eb259a32b939c4493d1b3fc40ed))
+
 ## [7.2.5-dev.2](https://github.com/InformaticsMatters/squonk2-data-manager-ui/compare/7.2.5-dev.1...7.2.5-dev.2) (2026-12-08)
 
 

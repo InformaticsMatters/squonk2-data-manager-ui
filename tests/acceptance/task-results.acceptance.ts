@@ -98,7 +98,7 @@ test("each lifecycle a task can reach is told apart, and none of them is assumed
   await login(page, taskDetail, testInfo);
 
   // Still running: nothing has finished, so nothing about it is reported as an outcome.
-  await expect(page.getByText("This task is still running.")).toBeVisible();
+  await expect(page.getByText("Running…")).toBeVisible();
   await expect(page.getByText("Running", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Delete", exact: true })).toBeDisabled();
   await expect(
@@ -133,14 +133,14 @@ test("refreshing the section refreshes the task the URL addresses", async ({
   const subject = subjectFor(testInfo);
   await request.post(`${scenario(subject)}/result-task-stage?stage=running`);
   await login(page, taskDetail, testInfo);
-  await expect(page.getByText("This task is still running.")).toBeVisible();
+  await expect(page.getByText("Running…")).toBeVisible();
 
   await request.post(`${scenario(subject)}/result-task-stage?stage=done`);
   await page.getByRole("button", { name: "Refresh results" }).click();
 
   // The addressed task is refreshed under the project that owns it, in place.
   await expect(page.getByText("Succeeded")).toBeVisible();
-  await expect(page.getByText("This task is still running.")).toHaveCount(0);
+  await expect(page.getByText("Running…")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Delete", exact: true })).toBeEnabled();
   await expect(page).toHaveURL(`${acceptanceUrls.app}${taskDetail}`);
 });
@@ -152,7 +152,7 @@ test("a running task whose progress cannot be read is not reported as finished",
   const subject = subjectFor(testInfo);
   await request.post(`${scenario(subject)}/result-task-stage?stage=running`);
   await login(page, taskDetail, testInfo);
-  await expect(page.getByText("This task is still running.")).toBeVisible();
+  await expect(page.getByText("Running…")).toBeVisible();
 
   // The task keeps running while its progress read starts failing. What it last showed stays on
   // screen, and the read that failed is reported as exactly that rather than as an outcome.

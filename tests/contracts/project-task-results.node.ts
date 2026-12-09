@@ -19,6 +19,7 @@ import {
   resultTaskOutput,
   resultTaskPollInterval,
   resultTaskSettlement,
+  resultTaskStatesTimeline,
 } from "../../src/projects/taskFacts";
 
 const projectId = "project-33333333-3333-4333-8333-333333333333";
@@ -39,6 +40,8 @@ const task = (overrides: Partial<TaskGetResponse> = {}) =>
     states: [{ state: "SUCCESS", time: "2026-01-02T02:01:00Z" }],
     ...overrides,
   }) as TaskGetResponse;
+
+type TaskStates = NonNullable<TaskGetResponse["states"]>;
 
 const transient = new Response(null, { status: 503 });
 const refused = new Response(null, { status: 403 });
@@ -131,6 +134,95 @@ test("a progress read that failed transiently backs off; one that cannot be read
     kind: "unconfirmed",
     reason: "This task's progress could not be read. It is still being checked.",
   });
+});
+
+test("a running task's States timeline ends in a live row after what it recorded", () => {
+  const states: TaskStates = [{ state: "PENDING", time: "2026-01-02T02:00:00Z" }];
+  const running = task({ done: false, exit_code: undefined, states });
+
+  expect(resultTaskStatesTimeline(resolveResultTaskLifecycle({ task: running }), states)).toEqual({
+    states,
+    tail: { kind: "pending" },
+  });
+});
+
+test("a succeeded task, or one whose progress could not be read, adds nothing to its States", () => {
+  const states: TaskStates = [{ state: "SUCCESS", time: "2026-01-02T02:01:00Z" }];
+
+  for (const lifecycle of [
+    resolveResultTaskLifecycle({ task: task({ states }) }),
+    resolveResultTaskLifecycle({ task: undefined }),
+    resolveResultTaskLifecycle({ taskError: transient }),
+    resolveResultTaskLifecycle({ taskError: refused }),
+  ]) {
+    expect(resultTaskStatesTimeline(lifecycle, states)).toEqual({ states });
+  }
+});
+
+test("a failed task's reason is told on the FAILURE state it recorded, never as a state of its own", () => {
+  const started: TaskStates[number] = { state: "STARTED", time: "2026-01-02T02:00:30Z" };
+  const failedAt = "2026-01-02T02:01:00Z";
+
+  // Failed by its exit code, with a FAILURE state that says nothing: that state carries the reason.
+  const silent: TaskStates = [started, { state: "FAILURE", time: failedAt }];
+  expect(
+    resultTaskStatesTimeline(
+      resolveResultTaskLifecycle({ task: task({ exit_code: 4, states: silent }) }),
+      silent,
+    ),
+  ).toEqual({
+    states: [
+      started,
+      { message: "This task failed with exit code 4.", state: "FAILURE", time: failedAt },
+    ],
+  });
+
+  // Failed by its exit code, with a FAILURE state of its own words: both are kept, on that state.
+  const worded: TaskStates = [
+    started,
+    { message: "Early failure.", state: "FAILURE", time: "2026-01-02T02:00:40Z" },
+    { message: "Molecule 4 could not be parsed.", state: "FAILURE", time: failedAt },
+  ];
+  expect(
+    resultTaskStatesTimeline(
+      resolveResultTaskLifecycle({ task: task({ exit_code: 4, states: worded }) }),
+      worded,
+    ),
+  ).toEqual({
+    states: [
+      started,
+      worded[1],
+      {
+        message: "Molecule 4 could not be parsed. This task failed with exit code 4.",
+        state: "FAILURE",
+        time: failedAt,
+      },
+    ],
+  });
+
+  // A domain failure is already told in the FAILURE state's own words, so nothing is repeated.
+  const rejected: TaskStates = [started, worded[2]];
+  expect(
+    resultTaskStatesTimeline(
+      resolveResultTaskLifecycle({ task: task({ states: rejected }) }),
+      rejected,
+    ),
+  ).toEqual({ states: rejected });
+
+  // A task that recorded no FAILURE state tells its reason after the states it did record.
+  const unrecorded: TaskStates = [started];
+  expect(
+    resultTaskStatesTimeline(
+      resolveResultTaskLifecycle({ task: task({ exit_code: undefined, states: unrecorded }) }),
+      unrecorded,
+    ),
+  ).toEqual({
+    states: unrecorded,
+    tail: { kind: "failed", reason: "This task finished without reporting an exit code." },
+  });
+
+  // The recorded states themselves are never altered.
+  expect(silent[1]).toEqual({ state: "FAILURE", time: failedAt });
 });
 
 test("only a settled task accounts for itself; everything else is unestablished", () => {

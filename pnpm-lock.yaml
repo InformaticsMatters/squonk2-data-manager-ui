@@ -45,8 +45,8 @@ importers:
         specifier: 9.6.0
         version: 9.6.0(@emotion/cache@11.14.0)(@emotion/react@11.14.0(@types/react@19.3.3)(react@19.3.1)(supports-color@9.4.0))(@emotion/server@11.11.0)(@types/react@19.3.3)(next@16.5.0(@babel/core@7.26.0(supports-color@9.4.0))(@opentelemetry/api@1.9.1)(@playwright/test@1.65.2)(@types/node@26.6.11)(babel-plugin-macros@3.1.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
       '@next/mdx':
-        specifier: 16.5.0
-        version: 16.5.0(@mdx-js/loader@3.1.1(acorn@8.16.0)(supports-color@9.4.0)(webpack@5.97.1(esbuild@0.28.1)(lightningcss@1.33.0)(postcss@8.5.34)(uglify-js@3.19.3)))(@mdx-js/react@3.1.1(@types/react@19.3.3)(react@19.3.1))
+        specifier: 16.5.1
+        version: 16.5.1(@mdx-js/loader@3.1.1(acorn@8.16.0)(supports-color@9.4.0)(webpack@5.97.1(esbuild@0.28.1)(lightningcss@1.33.0)(postcss@8.5.34)(uglify-js@3.19.3)))(@mdx-js/react@3.1.1(@types/react@19.3.3)(react@19.3.1))
       '@rjsf/core':
         specifier: 6.11.1
         version: 6.11.1(@rjsf/utils@6.11.1(react@19.3.1))(react@19.3.1)(solid-js@1.9.20)
@@ -1257,8 +1257,8 @@ packages:
   '@next/eslint-plugin-next@16.2.4':
     resolution: {integrity: sha512-tOX826JJ96gYK/go18sPUgMq9FK1tqxBFfUCEufJb5XIkWFFmpgU7mahJANKGkHs7F41ir3tReJ3Lv5La0RvhA==}
 
-  '@next/mdx@16.5.0':
-    resolution: {integrity: sha512-YkkVOnfPU8Lzo1372U9k/Ctm/OLeQh4d9gHv9JT4QfnMefghiiXwcTjljv7jDBG9dVefVvbWoSN58ye4NJlotw==}
+  '@next/mdx@16.5.1':
+    resolution: {integrity: sha512-80mMw6RNq/gtKuf/ME5mML9h6zyIFn03s/s/0OTNRgGO2WTy5tkwiMvNrLvA6G/jox+dHJIZ2bbYX6Ss9s3ndQ==}
     peerDependencies:
       '@mdx-js/loader': '>=0.15.0'
       '@mdx-js/react': '>=0.15.0'
@@ -8204,7 +8204,7 @@ snapshots:
     dependencies:
       fast-glob: 3.3.1
 
-  '@next/mdx@16.5.0(@mdx-js/loader@3.1.1(acorn@8.16.0)(supports-color@9.4.0)(webpack@5.97.1(esbuild@0.28.1)(lightningcss@1.33.0)(postcss@8.5.34)(uglify-js@3.19.3)))(@mdx-js/react@3.1.1(@types/react@19.3.3)(react@19.3.1))':
+  '@next/mdx@16.5.1(@mdx-js/loader@3.1.1(acorn@8.16.0)(supports-color@9.4.0)(webpack@5.97.1(esbuild@0.28.1)(lightningcss@1.33.0)(postcss@8.5.34)(uglify-js@3.19.3)))(@mdx-js/react@3.1.1(@types/react@19.3.3)(react@19.3.1))':
     dependencies:
       source-map: 0.7.4
     optionalDependencies:

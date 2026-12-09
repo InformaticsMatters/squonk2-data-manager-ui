@@ -2,7 +2,6 @@ import { type InstanceGetResponse, type InstanceSummary } from "@/api/data-manag
 import { useGetJob } from "@/api/data-manager/job";
 
 import { readRunDefinitionVariables, suppliedRunInputs } from "../../../../projects/runLaunchForm";
-import { TEST_JOB_ID } from "../../../runCards/TestJob/jobId";
 
 // Contains only fields we are interested in
 type ApplicationSpecification = { variables?: Record<string, unknown> };
@@ -19,7 +18,7 @@ export const useGetJobInputs = (instance: InstanceGetResponse | InstanceSummary)
     // Since the query will be disabled if job_id is undefined, providing -1 is fine
     instance.job_id ?? -1,
     undefined,
-    { query: { enabled: inputsEnabled, retry: instance.job_id === TEST_JOB_ID ? 1 : 3 } },
+    { query: { enabled: inputsEnabled } },
   );
 
   // Parse application specification

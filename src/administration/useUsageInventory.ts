@@ -7,7 +7,6 @@ import {
 
 import { usePrefetchQuery } from "@tanstack/react-query";
 
-import { retryAdministrationRead } from "./accessFacts";
 import { administrationReadIsAuthoritative } from "./failures";
 import {
   classifyInventoryRead,
@@ -23,11 +22,10 @@ import {
 
 /**
  * A confirmed refusal or absence is the report's own answer, so it is presented where the report
- * is. Anything else is worth repeating, and only reaches the task's retry boundary while there is
- * no readable report to keep: once one has been read, a failed refresh leaves it on screen.
+ * is. Anything else is worth asking again, and only reaches the task's retry boundary while there
+ * is no readable report to keep: once one has been read, a failed refresh leaves it on screen.
  */
 const reportQuery = {
-  retry: retryAdministrationRead,
   throwOnError: (error: unknown, query: { state: { data: unknown } }) =>
     !administrationReadIsAuthoritative(error) && query.state.data === undefined,
 };
@@ -40,12 +38,7 @@ export type UsageInventoryReport<TReport> = { read: InventoryRead<TReport>; refr
  * one before asking for the other.
  */
 export const usePrefetchOrganisationInventory = (organisationId: string) =>
-  usePrefetchQuery(
-    getGetUserInventorySuspenseQueryOptions(
-      { org_id: organisationId },
-      { query: { retry: retryAdministrationRead } },
-    ),
-  );
+  usePrefetchQuery(getGetUserInventorySuspenseQueryOptions({ org_id: organisationId }));
 
 export const useOrganisationInventory = (
   organisationId: string,

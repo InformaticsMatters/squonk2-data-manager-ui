@@ -22,8 +22,8 @@ import Head from "next/head";
 
 import { renewOnTokenRefusal } from "../api/runtime/accessTokenRenewal";
 import {
+  isAutomaticallyRetryable,
   isReportableTransportFailure,
-  isTransientTransportFailure,
 } from "../api/runtime/classifyTransportFailure";
 import { type ApiServers, loadApiServers, readApiServers } from "../application/apiServers";
 import { PagePolicyComposer, type PolicyAppComponent } from "../application/PagePolicyComposer";
@@ -120,10 +120,11 @@ const App = (props: CustomAppProps) => {
   if (!pagePolicy) {
     throw new Error("Pages must declare a page composition policy");
   }
-  // React-Query. A refusal (4xx) is the server's answer, not a hiccup, so only a transient failure
-  // is worth asking again. A read or command that failed for good is reported here whether a
-  // section boundary catches it or a screen presents it in place. The boundary rethrows the same
-  // error object, which Sentry marks when first captured and declines to capture again.
+  // React-Query. Only a failure a moment's wait can change (network, timeout, 429, 502-504) is
+  // repeated unasked; a refusal or a 500 answers the same way however often it is asked. A read or
+  // command that failed for good is reported here whether a section boundary catches it or a screen
+  // presents it in place. The boundary rethrows the same error object, which Sentry marks when first
+  // captured and declines to capture again.
   const queryClient = useMemo(
     () =>
       new QueryClient({
@@ -136,7 +137,7 @@ const App = (props: CustomAppProps) => {
         }),
         defaultOptions: {
           queries: {
-            retry: (failureCount, error) => failureCount < 3 && isTransientTransportFailure(error),
+            retry: (failureCount, error) => failureCount < 3 && isAutomaticallyRetryable(error),
           },
         },
       }),

@@ -169,3 +169,22 @@ export const isReportableTransportFailure = (cause: unknown): boolean => {
   const failure = classifyTransportFailure(cause);
   return failure.kind === "server" || (failure.kind === "unknown" && failure.status === undefined);
 };
+
+/** What a gateway answers while the service behind it is restarting or overloaded. */
+const gatewayStatuses = new Set([502, 503, 504]);
+
+/**
+ * Whether a failed read is worth repeating without being asked, because a moment's wait can change
+ * the answer: the request never arrived, or the service asked to be asked later. A gateway answers
+ * `502`/`503`/`504` while the service behind it restarts, which clears in seconds. Any other `5xx`
+ * is the service failing on this request, and the same request is answered the same way. That is
+ * still {@link isTransientTransportFailure}, so a manual Retry and a running poll keep going, but
+ * it is not repeated automatically.
+ */
+export const isAutomaticallyRetryable = (cause: unknown): boolean => {
+  const failure = classifyTransportFailure(cause);
+  return (
+    transientKinds.has(failure.kind) &&
+    (failure.kind !== "server" || gatewayStatuses.has(failure.status))
+  );
+};

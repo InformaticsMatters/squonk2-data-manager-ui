@@ -2,10 +2,19 @@ import { getGetTaskQueryOptions } from "@/api/data-manager/task";
 
 import { type QueryClient } from "@tanstack/react-query";
 
+import { isTransientTransportFailure } from "../api/runtime/classifyTransportFailure";
 import { DatasetTaskError, datasetTaskLifecycle, DatasetTaskPollingError } from "./mutations";
 
 const pollIntervalMs = 500;
 const pollLimit = 120;
+
+/**
+ * A task read that failed on the way says nothing about the task, so it is asked again before the
+ * wait gives up — a `500` included, which the application's default would not repeat. A refusal is
+ * the answer, and ends the wait at once.
+ */
+export const retryTaskRead = (failureCount: number, error: unknown) =>
+  failureCount < 3 && isTransientTransportFailure(error);
 
 const wait = (milliseconds: number) =>
   new Promise<void>((resolve) => {
@@ -31,7 +40,11 @@ export const awaitDatasetTask = async (
   action: DatasetTaskAction,
 ): Promise<void> => {
   for (let attempt = 0; attempt < pollLimit; attempt += 1) {
-    const task = await queryClient.fetchQuery({ ...getGetTaskQueryOptions(taskId), staleTime: 0 });
+    const task = await queryClient.fetchQuery({
+      ...getGetTaskQueryOptions(taskId),
+      retry: retryTaskRead,
+      staleTime: 0,
+    });
     const lifecycle = datasetTaskLifecycle(task);
     if (lifecycle.status === "succeeded") {
       return;

@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 
 import {
   classifyTransportFailure,
+  isAutomaticallyRetryable,
   isReportableTransportFailure,
   isTransientTransportFailure,
   NetworkTransportError,
@@ -126,6 +127,26 @@ test.describe("transport failure classification", () => {
       false,
     );
     expect(isReportableTransportFailure({ code: "ECONNABORTED", isAxiosError: true })).toBe(false);
+  });
+
+  test("repeats automatically only what a moment's wait can change", () => {
+    const repeated = new Set([429, 502, 503, 504]);
+    for (const status of [400, 401, 403, 404, 409, 422, 429, 500, 501, 502, 503, 504, 505]) {
+      const cause = { isAxiosError: true, response: { status } };
+      expect(isAutomaticallyRetryable(cause), String(status)).toBe(repeated.has(status));
+    }
+    expect(isAutomaticallyRetryable({ isAxiosError: true })).toBe(true);
+    expect(isAutomaticallyRetryable(new NetworkTransportError(new TypeError("offline")))).toBe(
+      true,
+    );
+    expect(isAutomaticallyRetryable(new DOMException("slow", "TimeoutError"))).toBe(true);
+    expect(isAutomaticallyRetryable(new TypeError("bug in queryFn"))).toBe(false);
+  });
+
+  test("still offers a manual retry for a 500", () => {
+    expect(isTransientTransportFailure({ isAxiosError: true, response: { status: 500 } })).toBe(
+      true,
+    );
   });
 
   test("preserves unknown explicit status", () => {

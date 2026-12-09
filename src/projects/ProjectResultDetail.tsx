@@ -144,15 +144,14 @@ const AddressedResult = <TResource,>({
   if (declared !== undefined && declared !== projectId) {
     return <ResultNotFound />;
   }
-  if (notice) {
-    return (
-      <>
-        {notice}
-        {children(resource, "stale")}
-      </>
-    );
-  }
-  return children(resource, "current");
+  // The result keeps the same place in the tree whether or not a notice stands above it, so a read
+  // that fails and recovers never remounts the result and loses what it was holding.
+  return (
+    <>
+      {notice}
+      {children(resource, notice ? "stale" : "current")}
+    </>
+  );
 };
 
 /**
@@ -272,6 +271,7 @@ const InstanceResult = ({
           <>
             <ResultInstanceDetail
               capabilities={capabilities}
+              fetchedOnThisPage={read.fetchedOnThisPage}
               instance={instance}
               instanceId={route.resultId}
               lifecycle={read.lifecycle}

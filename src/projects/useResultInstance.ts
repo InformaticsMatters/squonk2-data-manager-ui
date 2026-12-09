@@ -10,6 +10,11 @@ import { instanceOwner, ownedBy } from "./resultFacts";
 import { resolveSectionReadState, sectionReadFailure, type SectionReadState } from "./sectionReads";
 
 export type ResultInstanceRead = {
+  /**
+   * Whether the instance has been read since the detail opened. Until then `instance` may be the
+   * read the Results list left in the cache, which can predate anything that has since happened.
+   */
+  fetchedOnThisPage: boolean;
   instance: InstanceGetResponse | undefined;
   lifecycle: ResultInstanceLifecycle;
   /** How the instance's own read answered, by the same rule its collection is read by. */
@@ -59,6 +64,7 @@ export const useResultInstance = (
   const error = sectionReadFailure(query);
 
   return {
+    fetchedOnThisPage: query.isFetchedAfterMount,
     instance: query.data,
     lifecycle: resolveResultInstanceLifecycle({ instance: query.data, instanceError: error }),
     readState: resolveSectionReadState(error),

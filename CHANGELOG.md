@@ -1,3 +1,10 @@
+# [7.3.0](https://github.com/InformaticsMatters/squonk2-data-manager-ui/compare/7.2.5...7.3.0) (2026-12-09)
+
+
+### Features
+
+* offer to open an application when it becomes ready ([b8fb71b](https://github.com/InformaticsMatters/squonk2-data-manager-ui/commit/b8fb71b97c65269ddea584e5d80a0d6b11c3af9a))
+
 ## [7.2.5](https://github.com/InformaticsMatters/squonk2-data-manager-ui/compare/7.2.4...7.2.5) (2026-12-08)
 
 

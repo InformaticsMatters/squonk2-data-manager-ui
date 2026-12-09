@@ -17,9 +17,10 @@ import {
   TimelineOppositeContent,
   TimelineSeparator,
 } from "@mui/lab";
-import { Box, Tooltip, Typography } from "@mui/material";
+import { Box, keyframes, Tooltip, Typography } from "@mui/material";
 
 import { firaMonoFont } from "../../constants/fonts";
+import { type ResultTaskStatesTail } from "../../projects/taskFacts";
 import { useEventDebugMode } from "../../state/eventDebugMode";
 import { ErrorIcon, InfoIcon, WarningIcon } from "../icons";
 import { LocalTime } from "../LocalTime";
@@ -59,12 +60,20 @@ export interface TimeLineProps {
    * states or events of tasks or instances
    */
   states: NonNullable<TaskGetResponse["events"] | TaskGetResponse["states"]>;
+  /** What the timeline says after its last entry, where its entries leave it unsaid. */
+  tail?: ResultTaskStatesTail;
 }
+
+/** A dot that pulses, for a row standing for work still under way, unless motion is reduced. */
+const pulsingDot = {
+  animation: `${keyframes`50% { opacity: 0.25; }`} 1.5s ease-in-out infinite`,
+  "@media (prefers-reduced-motion: reduce)": { animation: "none" },
+};
 
 /**
  * Displays a timeline view of the states or events of a task or an instance
  */
-export const TimeLine = ({ states }: TimeLineProps) => {
+export const TimeLine = ({ states, tail }: TimeLineProps) => {
   const [debug] = useEventDebugMode();
 
   const items = (states as (typeof states)[number][]).filter(
@@ -74,7 +83,13 @@ export const TimeLine = ({ states }: TimeLineProps) => {
     <Timeline sx={{ p: 0, m: 0 }}>
       {items.map((item, itemIndex) => (
         <TimelineSection
-          color={isEvent(item) ? getColorFromEventLevel(item.level) : undefined}
+          color={
+            isEvent(item)
+              ? getColorFromEventLevel(item.level)
+              : item.state === "FAILURE"
+                ? "error"
+                : undefined
+          }
           icon={isEvent(item) ? levelIcons[item.level] : undefined}
           // eslint-disable-next-line react/no-array-index-key
           key={itemIndex}
@@ -84,10 +99,27 @@ export const TimeLine = ({ states }: TimeLineProps) => {
               : `${item.state}${item.message ? ": " : ""}${item.message ?? ""}`
           }
           separatorLabel={isEvent(item) ? item.level : undefined}
-          showConnector={itemIndex + 1 !== items.length}
+          showConnector={itemIndex + 1 !== items.length || tail !== undefined}
           time={item.time}
         />
       ))}
+      {tail?.kind === "pending" && (
+        <TimelineSection
+          pulse
+          color="info"
+          label="Running…"
+          labelColor="info"
+          showConnector={false}
+        />
+      )}
+      {tail?.kind === "failed" && (
+        <TimelineSection
+          color="error"
+          label={tail.reason}
+          labelColor="error"
+          showConnector={false}
+        />
+      )}
     </Timeline>
   );
 };
@@ -95,8 +127,12 @@ export const TimeLine = ({ states }: TimeLineProps) => {
 export interface TimelineSectionProps {
   showConnector: boolean;
   label: string;
-  time: string;
+  /** Absent for a row that is not a recorded entry. */
+  time?: string;
   color?: TimelineDotProps["color"];
+  /** Whether the dot pulses, for a row standing for work still under way. */
+  pulse?: boolean;
+  labelColor?: TimeLineLabelProps["color"];
   /** Drawn inside the dot. */
   icon?: ReactNode;
   separatorLabel?: string;
@@ -108,10 +144,15 @@ const TimelineSection = ({
   time,
   color = "grey",
   icon,
+  labelColor,
+  pulse = false,
   separatorLabel,
 }: TimelineSectionProps) => {
   const dot = (
-    <TimelineDot color={color} sx={icon ? timelineDotIcon : undefined}>
+    <TimelineDot
+      color={color}
+      sx={{ ...(icon ? timelineDotIcon : {}), ...(pulse ? pulsingDot : {}) }}
+    >
       {icon}
     </TimelineDot>
   );
@@ -119,7 +160,14 @@ const TimelineSection = ({
     <TimelineItem sx={{ minHeight: "40px" }}>
       <TimelineOppositeContent sx={{ flex: "unset" }}>
         <TimeLineLabel color="textSecondary">
-          <LocalTime showTime showDate={false} utcTimestamp={time} />
+          {time === undefined ? (
+            // Holds the time column's width so an untimed row lines up with the rest.
+            <Box aria-hidden component="span" sx={{ visibility: "hidden" }}>
+              00:00:00
+            </Box>
+          ) : (
+            <LocalTime showTime showDate={false} utcTimestamp={time} />
+          )}
         </TimeLineLabel>
       </TimelineOppositeContent>
       <TimelineSeparator>
@@ -128,7 +176,7 @@ const TimelineSection = ({
         {!!showConnector && <TimelineConnector />}
       </TimelineSeparator>
       <TimelineContent sx={{ overflowX: label.includes("\n") ? "auto" : undefined }}>
-        <TimeLineLabel>{label}</TimeLineLabel>
+        <TimeLineLabel color={labelColor}>{label}</TimeLineLabel>
       </TimelineContent>
     </TimelineItem>
   );

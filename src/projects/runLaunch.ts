@@ -22,9 +22,6 @@ export type LaunchEvent =
 /** A definition nobody has launched yet, which is where every attempt starts. */
 export const idleLaunch: LaunchAttempt = { kind: "idle" };
 
-const pendingMessage =
-  "This launch has been sent. It cannot be sent again until the Data Manager answers it.";
-
 const acceptedMessage = "This launch was accepted. Opening the execution it created.";
 
 const rejectedReason =
@@ -103,24 +100,21 @@ export const launchIsSendable = (attempt: LaunchAttempt): boolean =>
   transitionLaunch(attempt, { kind: "send" }) !== attempt;
 
 /** The whole sentence a launch is presented with, so no screen writes one of its own. */
-export type LaunchStatement = {
-  message: string;
-  severity: "error" | "info" | "success" | "warning";
-};
+export type LaunchStatement = { message: string; severity: "error" | "success" | "warning" };
 
 /**
- * Where one launch stands, in the caller's own words. Every state but the untouched one says
- * something, because a launch that is in flight, one that was accepted, and one that was refused
- * are each the reason the control beside them is not offering to send anything.
+ * Where one launch stands, in the caller's own words. Every answered state says something, because
+ * a launch that was accepted and one that was refused are each the reason the control beside them
+ * is not offering to send anything. A launch in flight says nothing: the modal shows it by locking
+ * itself behind a spinner.
  */
 export const launchStatement = (attempt: LaunchAttempt): LaunchStatement | undefined => {
   switch (attempt.kind) {
     case "accepted":
       return { message: acceptedMessage, severity: "success" };
     case "idle":
-      return undefined;
     case "pending":
-      return { message: pendingMessage, severity: "info" };
+      return undefined;
     case "recoverable":
       return { message: attempt.reason, severity: "error" };
     case "rejected":

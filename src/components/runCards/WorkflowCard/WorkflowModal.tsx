@@ -107,6 +107,7 @@ export const WorkflowModal = ({
     <ModalWrapper
       DialogProps={{ maxWidth: "md", fullWidth: true }}
       id={`workflow-${workflowId}`}
+      loadingLabel={attempt.kind === "pending" ? "Starting workflow…" : undefined}
       open={open}
       submitDisabled={
         !capabilityIsEnabled(capabilities.launch) || !launchIsComplete || !launchIsSendable(attempt)

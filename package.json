@@ -91,7 +91,7 @@
     "lucide-react": "1.87.0",
     "material-ui-popup-state": "5.3.7",
     "nanoid": "6.0.2",
-    "next": "16.5.0",
+    "next": "16.5.1",
     "next-http-proxy-middleware": "1.2.8",
     "nextjs-routes": "2.2.5",
     "node-fetch": "3.3.2",

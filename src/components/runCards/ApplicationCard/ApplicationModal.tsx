@@ -75,6 +75,7 @@ export const ApplicationModal = ({
     <ModalWrapper
       DialogProps={{ maxWidth: "sm", fullWidth: true }}
       id={`app-${applicationId}`}
+      loadingLabel={attempt.kind === "pending" ? "Starting instance…" : undefined}
       open={open}
       submitDisabled={
         !capabilityIsEnabled(capabilities.launch) || !name || !launchIsSendable(attempt)

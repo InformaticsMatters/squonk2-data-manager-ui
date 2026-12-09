@@ -1,3 +1,10 @@
+# [7.3.0-dev.1](https://github.com/InformaticsMatters/squonk2-data-manager-ui/compare/7.2.6-dev.2...7.3.0-dev.1) (2026-12-09)
+
+
+### Features
+
+* **results:** tell a task's progress in its States timeline, not in notices ([a67b56e](https://github.com/InformaticsMatters/squonk2-data-manager-ui/commit/a67b56e0ef1e2d5d7f95ff2e4ea7dd7b89207ab0))
+
 ## [7.2.6-dev.2](https://github.com/InformaticsMatters/squonk2-data-manager-ui/compare/7.2.6-dev.1...7.2.6-dev.2) (2026-12-09)
 
 

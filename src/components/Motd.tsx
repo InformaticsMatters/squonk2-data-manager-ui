@@ -47,7 +47,6 @@ export const Motd = () => {
     staleTime: 0,
     refetchOnWindowFocus: true,
     refetchOnReconnect: true,
-    retry: 1,
   });
 
   return data?.map(({ title, message, url, begin, end }) => (

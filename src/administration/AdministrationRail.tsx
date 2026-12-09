@@ -30,7 +30,7 @@ import {
 } from "../components/icons";
 import { Loading } from "../components/skeletons";
 import { useDraftValue } from "../hooks/useDraftValue";
-import { retryAdministrationRead, useAccessFacts } from "./accessFacts";
+import { useAccessFacts } from "./accessFacts";
 import { administrationLinks, type AdministrationRoute } from "./routes";
 import { organisationChargesAreOffered } from "./scope";
 import { buildUnitIndex, type UnitIndexRow } from "./unitIndex";
@@ -75,9 +75,7 @@ const selectedRailEntry = (route: AdministrationRoute | null): string => {
  */
 const useUnitIndex = (organisationId: string, search?: string) => {
   const { personalUnitId } = useAccessFacts();
-  const { data, isError, isPending } = useGetOrganisationUnits(organisationId, {
-    query: { retry: retryAdministrationRead },
-  });
+  const { data, isError, isPending } = useGetOrganisationUnits(organisationId);
 
   return {
     ...buildUnitIndex(data ?? { units: [] }, { personalUnitId, search }),

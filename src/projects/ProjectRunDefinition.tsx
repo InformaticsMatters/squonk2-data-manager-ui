@@ -59,14 +59,14 @@ export const ProjectRunDefinition = ({
   // moving between two definitions of the same type start the second one afresh, rather than
   // carrying the first one's entries and the answer its launch received into it.
   const key = `${projectId}-${item.kind}-${definitionId}`;
-  const modalProps = { capabilities, key, open: true, projectId, onClose, onLaunched };
+  const modalProps = { capabilities, open: true, projectId, onClose, onLaunched };
 
   switch (item.kind) {
     case "application":
-      return <ApplicationModal applicationId={definitionId} {...modalProps} />;
+      return <ApplicationModal applicationId={definitionId} key={key} {...modalProps} />;
     case "job":
-      return <JobModal jobId={Number(definitionId)} {...modalProps} />;
+      return <JobModal jobId={Number(definitionId)} key={key} {...modalProps} />;
     case "workflow":
-      return <WorkflowModal workflowId={definitionId} {...modalProps} />;
+      return <WorkflowModal key={key} workflowId={definitionId} {...modalProps} />;
   }
 };

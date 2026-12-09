@@ -173,10 +173,10 @@ const handleControl = async (request: IncomingMessage, response: ServerResponse)
   }
   if (url.pathname.endsWith("/inventory-failure") && request.method === "POST") {
     const status = Number(url.searchParams.get("status"));
-    if (![403, 404, 429, 503].includes(status)) {
+    if (![403, 404, 429, 500, 503].includes(status)) {
       return json(response, 400, { error: "unsupported-inventory-failure", status });
     }
-    getScenario(subject).inventoryFailure = status as 403 | 404 | 429 | 503;
+    getScenario(subject).inventoryFailure = status as 403 | 404 | 429 | 500 | 503;
     return json(response, 200, { inventoryFailure: status, subject });
   }
   if (url.pathname.endsWith("/inventory-failure") && request.method === "DELETE") {

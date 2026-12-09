@@ -32,12 +32,14 @@ const projectSection = (page: Page, label: string) =>
 /**
  * Finds one definition in the Run catalogue and opens its launch dialog.
  *
- * The catalogue re-renders as the search narrows it, and the row being searched for is on screen
- * before that has happened — so the launch link is waited for as the only one left, rather than
- * clicked while the list underneath it is still moving.
+ * The search is typed only once the catalogue is on screen, as a user would: text typed while the
+ * section is still loading is lost when it re-renders. The catalogue then re-renders as the search
+ * narrows it, and the row being searched for is on screen before that has happened — so the launch
+ * link is waited for as the only one left, rather than clicked while the list is still moving.
  */
 const launch = async (page: Page, definition: string) => {
   await projectSection(page, "Run").click();
+  await expect(page.getByRole("link", { name: /^Run /u }).first()).toBeVisible({ timeout: 60_000 });
   await page.getByRole("textbox", { name: "Search" }).fill(definition);
   await expect(page.getByRole("link", { name: /^Run /u })).toHaveCount(1);
   await page.getByRole("link", { name: `Run ${definition}`, exact: true }).click();

@@ -14,13 +14,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v7.0.1
-    - uses: pnpm/action-setup@v6.0.10
+    - uses: pnpm/action-setup@v6.1.1
       with:
         run_install: false
-    - uses: actions/setup-node@v7.0.0
+    - uses: actions/setup-node@v7.2.0
       with:
         cache: pnpm
-        node-version: 24.15.0
+        node-version: 26.14.0
     - run: pnpm ci
     - run: pnpm exec playwright install --with-deps chromium
     - name: Build against live test services
@@ -41,12 +41,11 @@ jobs:
         DMIT_USER_A_PASSWORD: "${{ secrets.DMIT_USER_A_PASSWORD }}"
         DMIT_USER_B_PASSWORD: "${{ secrets.DMIT_USER_B_PASSWORD }}"
         TEST_PORT: "3000"
-        VERCEL_BRANCH_URL: "http://localhost:3000"
     - name: Run the live user journey
       run: pnpm test:journey
       env: *journey-env
     - if: always()
-      uses: actions/upload-artifact@v7.0.1
+      uses: actions/upload-artifact@v7.0.2
       with:
         name: Live Journey Results
         path: test-results

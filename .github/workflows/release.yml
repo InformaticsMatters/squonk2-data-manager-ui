@@ -158,6 +158,22 @@ jobs:
           template-var: ui_image_tag
           template-var-value: ${{ needs.release.outputs.new_release_version }}
 
+  trigger-awx-dev:
+    needs: [release, build-image]
+    if: needs.release.outputs.new_release_published == 'true' && contains(needs.release.outputs.new_release_version, '-dev.')
+    runs-on: ubuntu-latest
+    environment: awx/dls-dev
+    steps:
+      - name: Trigger AWX dev
+        uses: informaticsmatters/trigger-awx-action@v3
+        with:
+          template: Squonk/2 Data Manager UI -dev-
+          template-host: ${{ secrets.AWX_HOST }}
+          template-user: ${{ secrets.AWX_USER }}
+          template-user-password: ${{ secrets.AWX_USER_PASSWORD }}
+          template-var: ui_image_tag
+          template-var-value: ${{ needs.release.outputs.new_release_version }}
+
   trigger-awx-production:
     needs: [release, build-image]
     if: needs.release.outputs.new_release_published == 'true' && !contains(needs.release.outputs.new_release_version, '-dev.')

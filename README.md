@@ -154,13 +154,13 @@ committing it as a image.
 
 We use [semantic-release](https://semantic-release.gitbook.io/) with conventional commits:
 
-- `dev` branch → prerelease tags `X.Y.Z-dev.N` (no `v` prefix), GitHub prereleases, changelog updates, Docker image push, AWX test deployment.
+- `dev` branch → prerelease tags `X.Y.Z-dev.N` (no `v` prefix), GitHub prereleases, changelog updates, Docker image push, AWX test and dev deployments.
 - `master` branch → stable tags `X.Y.Z` (no `v` prefix), GitHub releases, changelog updates, Docker image push (including `:stable`), AWX production deployment.
 - `package.json` version is kept in sync by semantic-release; no manual bumping.
 
 Workflow summary:
 
-- `release.yml` runs on pushes to `dev` and `master`, runs semantic-release, pushes tags, builds/pushes Docker images, and triggers AWX (test for prerelease, prod for stable).
+- `release.yml` runs on pushes to `dev` and `master`, runs semantic-release, pushes tags, builds/pushes Docker images, and triggers AWX (test and dev for prerelease, prod for stable).
 - `build.yaml` runs a non-pushing build on non-master branch pushes for sanity checks.
 
 If you need a manual prerelease bump, use a conventional commit on `dev`; semantic-release will compute the next `X.Y.Z-dev.N` automatically.

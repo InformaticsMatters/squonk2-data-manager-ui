@@ -1,3 +1,11 @@
+## [7.2.6-dev.2](https://github.com/InformaticsMatters/squonk2-data-manager-ui/compare/7.2.6-dev.1...7.2.6-dev.2) (2026-12-09)
+
+
+### Bug Fixes
+
+* pass the run definition modal key directly rather than by spread ([18fa8a4](https://github.com/InformaticsMatters/squonk2-data-manager-ui/commit/18fa8a403740122c47b7cdd253457837b97861b6))
+* **queries:** stop retrying failures a repeat cannot change ([7852d62](https://github.com/InformaticsMatters/squonk2-data-manager-ui/commit/7852d62629941788ebeb6d9338fd1a065d7ed43e))
+
 ## [7.2.6-dev.1](https://github.com/InformaticsMatters/squonk2-data-manager-ui/compare/7.2.5...7.2.6-dev.1) (2026-12-09)
 
 

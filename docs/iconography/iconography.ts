@@ -485,6 +485,14 @@ export const areas: Area[] = [
         ],
       },
       {
+        name: "Application ready offer",
+        pages: [page.resultDetail],
+        usages: [
+          { element: "Ready dialog title", concepts: "application" },
+          { element: "Open application in a new tab (submit)", concepts: "externalLink" },
+        ],
+      },
+      {
         name: "Result detail",
         pages: [page.resultDetail],
         usages: [

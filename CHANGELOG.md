@@ -1,3 +1,10 @@
+## [7.2.6-dev.1](https://github.com/InformaticsMatters/squonk2-data-manager-ui/compare/7.2.5...7.2.6-dev.1) (2026-12-09)
+
+
+### Bug Fixes
+
+* **administration:** report server failures and keep unit tabs when a section fails ([149aede](https://github.com/InformaticsMatters/squonk2-data-manager-ui/commit/149aede770d9a1ec8597b858e8888be6bf4702f6))
+
 ## [7.2.5](https://github.com/InformaticsMatters/squonk2-data-manager-ui/compare/7.2.4...7.2.5) (2026-12-08)
 
 

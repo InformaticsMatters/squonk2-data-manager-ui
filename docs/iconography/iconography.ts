@@ -126,6 +126,11 @@ export const areas: Area[] = [
           },
           { element: "Status: disconnected", concepts: "disconnected", was: "FiberManualRecord" },
           { element: "Processing charge message", concepts: "processing", priority: "medium" },
+          {
+            element: "Processing charge: charged project link",
+            concepts: "project",
+            priority: "medium",
+          },
           { element: "Storage charge message", concepts: "storage", priority: "medium" },
         ],
       },

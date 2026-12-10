@@ -1,11 +1,11 @@
 import { ProductDetailType, type ProductDmProjectTier } from "@/api/account-server";
 import { type getProduct, useGetProduct } from "@/api/account-server/product";
 
-import { Button, Typography } from "@mui/material";
+import { Link, Typography } from "@mui/material";
 
 import { formatCoins } from "../../utils/app/coins";
 import { projectURL } from "../../utils/app/routes";
-import { ProcessingIcon } from "../icons";
+import { ProcessingIcon, ProjectIcon } from "../icons";
 
 type Product = Awaited<ReturnType<typeof getProduct>>["product"];
 
@@ -42,18 +42,19 @@ export const ProcessingChargeMessage = ({ coins, product }: ProcessingChargeMess
           Processing Charge
         </Typography>
 
-        <Typography>
-          <Button
+        <Typography sx={{ lineHeight: 2 }}>
+          Charge of {formatCoins(coins)} applied to{" "}
+          <Link
             color="info"
             href={projectURL(productData.claim.id)}
             rel="noreferrer"
-            sx={{ textTransform: "none" }}
+            sx={{ fontWeight: 600 }}
             target="_blank"
-            variant="text"
+            underline="always"
           >
+            <ProjectIcon fontSize="small" sx={{ mr: 0.5, verticalAlign: "text-bottom" }} />
             {productData.claim.name}
-          </Button>{" "}
-          was charged {formatCoins(coins)}
+          </Link>
         </Typography>
       </div>
     );

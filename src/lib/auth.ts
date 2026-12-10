@@ -52,6 +52,11 @@ export const auth = betterAuth({
   disabledPaths: ["/update-user"],
 
   onAPIError: {
+    // Where a failed sign-in lands — most often one whose state outlived its ten minutes on
+    // Keycloak's login page. Better Auth would otherwise build this from a base URL that stops at
+    // the host, and its own error page redirects to the host root in production; both lose the
+    // base path. Keycloak's session is up by then, so signing in again from here is silent.
+    errorURL: absoluteAppUrl("/"),
     onError: (error) => {
       captureException(error);
     },

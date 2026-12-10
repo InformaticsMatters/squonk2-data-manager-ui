@@ -1,3 +1,10 @@
+# [7.6.0-dev.1](https://github.com/InformaticsMatters/squonk2-data-manager-ui/compare/7.5.0...7.6.0-dev.1) (2026-12-10)
+
+
+### Features
+
+* show the project icon in the processing charge event link ([be42ac9](https://github.com/InformaticsMatters/squonk2-data-manager-ui/commit/be42ac91445053791eee2df4ca48b66998a14704))
+
 # [7.5.0](https://github.com/InformaticsMatters/squonk2-data-manager-ui/compare/7.4.0...7.5.0) (2026-12-10)
 
 

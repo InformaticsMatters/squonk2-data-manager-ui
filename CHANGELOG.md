@@ -1,3 +1,17 @@
+# [7.5.0-dev.1](https://github.com/InformaticsMatters/squonk2-data-manager-ui/compare/7.4.0...7.5.0-dev.1) (2026-12-10)
+
+
+### Bug Fixes
+
+* **administration:** report server failures and keep unit tabs when a section fails ([149aede](https://github.com/InformaticsMatters/squonk2-data-manager-ui/commit/149aede770d9a1ec8597b858e8888be6bf4702f6))
+* pass the run definition modal key directly rather than by spread ([18fa8a4](https://github.com/InformaticsMatters/squonk2-data-manager-ui/commit/18fa8a403740122c47b7cdd253457837b97861b6))
+* **queries:** stop retrying failures a repeat cannot change ([7852d62](https://github.com/InformaticsMatters/squonk2-data-manager-ui/commit/7852d62629941788ebeb6d9338fd1a065d7ed43e))
+
+
+### Features
+
+* **results:** tell a task's progress in its States timeline, not in notices ([a67b56e](https://github.com/InformaticsMatters/squonk2-data-manager-ui/commit/a67b56e0ef1e2d5d7f95ff2e4ea7dd7b89207ab0))
+
 # [7.4.0](https://github.com/InformaticsMatters/squonk2-data-manager-ui/compare/7.3.0...7.4.0) (2026-12-09)
 
 

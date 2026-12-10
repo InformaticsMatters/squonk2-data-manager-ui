@@ -2,7 +2,8 @@ import { expect, test } from "@playwright/test";
 import * as lucide from "lucide-react";
 
 import { type ConceptKey, concepts } from "../../src/components/iconConcepts";
-import { conceptGlyphs, Molecule } from "../../src/components/icons";
+import { conceptGlyphs } from "../../src/components/iconGlyphs";
+import { Molecule } from "../../src/components/icons";
 
 /** The lucide-react export for a `lucide-static` file name: `file-plus-2` is `FilePlus2`. */
 const lucideExport = (name: string) =>

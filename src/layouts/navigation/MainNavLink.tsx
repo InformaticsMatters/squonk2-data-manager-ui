@@ -26,6 +26,7 @@ export const MainNavLink = ({
     <Button
       component={Link}
       href={href}
+      prefetch={false}
       startIcon={icon}
       sx={{
         color: "white",

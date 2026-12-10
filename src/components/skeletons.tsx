@@ -1,9 +1,18 @@
-import { type ReactNode } from "react";
+import { type ComponentType, type ReactNode } from "react";
 
 import { Box, Divider, Skeleton, type SxProps, type Theme, Typography } from "@mui/material";
+import dynamic from "next/dynamic";
 
 import { cardGridSx } from "./runCards/cardGrid";
-import { DataTable, type DataTableProps } from "./DataTable";
+import { type DataTableProps } from "./DataTable";
+
+const DynamicDataTable = dynamic(
+  () =>
+    import("./DataTable").then(
+      (module) => module.DataTable as ComponentType<DataTableProps<Record<string, never>>>,
+    ),
+  { loading: () => <Skeleton height={280} variant="rounded" /> },
+);
 
 /**
  * Announces a placeholder as loading, so assistive technology hears a wait, not empty shapes. `sx`
@@ -36,7 +45,7 @@ export const ListingSkeleton = ({
   /** The listing's headings, with the widths it declares for them, if it declares any. */
   columns: readonly (string | { header: string; width?: string })[];
 }) => (
-  <DataTable
+  <DynamicDataTable
     isLoading
     columns={columns.map((column) => {
       const { header, width } = typeof column === "string" ? { header: column } : column;

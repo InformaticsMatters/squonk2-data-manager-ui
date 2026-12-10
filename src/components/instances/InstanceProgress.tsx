@@ -14,7 +14,8 @@ import { JobDetails } from "./JobDetails";
  * What the instance's own read last said about its progress. An instance that failed says so with
  * the Data Manager's own words, one the cluster could not start says that instead of an outcome, a
  * read that could not be made says that instead of either, and none of them is ever presented as an
- * instance that finished its work.
+ * instance that finished its work. A running instance needs no notice here: the card it sits in
+ * already states it.
  */
 const InstanceLifecycleAlert = ({ lifecycle }: { lifecycle: ResultInstanceLifecycle }) => {
   switch (lifecycle.kind) {
@@ -33,11 +34,6 @@ const InstanceLifecycleAlert = ({ lifecycle }: { lifecycle: ResultInstanceLifecy
         </Alert>
       );
     case "pending":
-      return (
-        <Alert severity="info" sx={{ mb: 2 }}>
-          This instance is still running.
-        </Alert>
-      );
     case "succeeded":
     case "unestablished":
       return null;

@@ -55,7 +55,7 @@ See `package.json` for all available scripts.
 
 ### OpenAPI clients
 
-The Data Manager and Account Server clients are generated with Orval and saved at `src/api/data-manager` and `src/api/account-server`. Application code imports their local root, tag, Fetch, and Zod interfaces through `@/api/...`; the generated trees are implementation details.
+The Data Manager and Account Server clients are generated with Orval and saved at `src/api/data-manager` and `src/api/account-server`. Application code imports their local root, tag, and Zod interfaces through `@/api/...`; the generated trees are implementation details.
 
 To update a client, download the OpenAPI yaml files to these ignored local inputs:
 

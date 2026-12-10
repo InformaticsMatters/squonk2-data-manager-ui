@@ -2,22 +2,15 @@ import { type TaskGetResponse } from "@/api/data-manager";
 
 import { Alert, Grid, Typography } from "@mui/material";
 
-import { type ResultTaskLifecycle } from "../../projects/taskFacts";
+import { type ResultTaskLifecycle, resultTaskStatesTimeline } from "../../projects/taskFacts";
 import { TimeLine } from "./TimeLine";
 
 /**
- * What the task's own read last said about its progress. A task that failed says so with the Data
- * Manager's own words, a read that could not be made says that instead of an outcome, and neither
- * is ever presented as a finished task.
+ * A read of the task that could not be made says so instead of an outcome, and is never presented
+ * as a finished task. Whether the task is running or failed is told by its States timeline.
  */
 const TaskLifecycleAlert = ({ lifecycle }: { lifecycle: ResultTaskLifecycle }) => {
   switch (lifecycle.kind) {
-    case "failed":
-      return (
-        <Alert severity="error" sx={{ mb: 2 }}>
-          {lifecycle.reason}
-        </Alert>
-      );
     case "unconfirmed":
     case "unknown":
       return (
@@ -25,12 +18,8 @@ const TaskLifecycleAlert = ({ lifecycle }: { lifecycle: ResultTaskLifecycle }) =
           {lifecycle.reason}
         </Alert>
       );
+    case "failed":
     case "pending":
-      return (
-        <Alert severity="info" sx={{ mb: 2 }}>
-          This task is still running.
-        </Alert>
-      );
     case "succeeded":
     case "unestablished":
       return null;
@@ -53,7 +42,7 @@ export const TaskProgress = ({ lifecycle, task }: TaskProgressProps) => (
         <Typography align="center" component="h3" variant="h6">
           <b>States</b>
         </Typography>
-        <TimeLine states={task.states ?? []} />
+        <TimeLine {...resultTaskStatesTimeline(lifecycle, task.states ?? [])} />
       </Grid>
       <Grid size={{ sm: 8, xs: 12 }}>
         <Typography align="center" component="h3" variant="h6">

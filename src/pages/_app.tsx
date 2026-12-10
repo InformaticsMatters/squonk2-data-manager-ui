@@ -7,14 +7,24 @@ import {
   AppCacheProvider,
   type EmotionCacheProviderProps,
 } from "@mui/material-nextjs/v15-pagesRouter";
-import { HydrationBoundary, QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { captureException } from "@sentry/nextjs";
+import {
+  HydrationBoundary,
+  MutationCache,
+  QueryCache,
+  QueryClient,
+  QueryClientProvider,
+} from "@tanstack/react-query";
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 import { enableMapSet } from "immer";
 import { type AppProps } from "next/app";
 import Head from "next/head";
 
 import { renewOnTokenRefusal } from "../api/runtime/accessTokenRenewal";
-import { isTransientTransportFailure } from "../api/runtime/classifyTransportFailure";
+import {
+  isAutomaticallyRetryable,
+  isReportableTransportFailure,
+} from "../api/runtime/classifyTransportFailure";
 import { type ApiServers, loadApiServers, readApiServers } from "../application/apiServers";
 import { PagePolicyComposer, type PolicyAppComponent } from "../application/PagePolicyComposer";
 import { policyTitle } from "../application/pageTitle";
@@ -97,20 +107,37 @@ type CustomAppProps = EmotionCacheProviderProps &
     pageProps: { dehydratedState?: unknown };
   };
 
+/** Names the read or command that failed, so an issue says which endpoint it is about. */
+const reportTransportFailure = (error: unknown, key: readonly unknown[] | undefined) => {
+  if (isReportableTransportFailure(error)) {
+    captureException(error, { contexts: { "react-query": { key: JSON.stringify(key) } } });
+  }
+};
+
 const App = (props: CustomAppProps) => {
   const { Component, pageProps } = props;
   const pagePolicy = (Component as Partial<PolicyAppComponent>).pagePolicy;
   if (!pagePolicy) {
     throw new Error("Pages must declare a page composition policy");
   }
-  // React-Query. A refusal (4xx) is the server's answer, not a hiccup, so only a transient failure
-  // is worth asking again.
+  // React-Query. Only a failure a moment's wait can change (network, timeout, 429, 502-504) is
+  // repeated unasked; a refusal or a 500 answers the same way however often it is asked. A read or
+  // command that failed for good is reported here whether a section boundary catches it or a screen
+  // presents it in place. The boundary rethrows the same error object, which Sentry marks when first
+  // captured and declines to capture again.
   const queryClient = useMemo(
     () =>
       new QueryClient({
+        queryCache: new QueryCache({
+          onError: (error, query) => reportTransportFailure(error, query.queryKey),
+        }),
+        mutationCache: new MutationCache({
+          onError: (error, _variables, _context, mutation) =>
+            reportTransportFailure(error, mutation.options.mutationKey),
+        }),
         defaultOptions: {
           queries: {
-            retry: (failureCount, error) => failureCount < 3 && isTransientTransportFailure(error),
+            retry: (failureCount, error) => failureCount < 3 && isAutomaticallyRetryable(error),
           },
         },
       }),

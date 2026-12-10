@@ -11,7 +11,7 @@ import { OrganisationIcon, PersonalUnitIcon, UnitIcon } from "../components/icon
 import { Loading } from "../components/skeletons";
 import { useUnitCreationFacts } from "../hooks/useUnitCreationFacts";
 import { CreateResourceModal, DefaultPrivacySelect, ManageResourceUsers } from "./accessControls";
-import { addressedOrganisationRead, retryAdministrationRead, useAccessFacts } from "./accessFacts";
+import { addressedOrganisationRead, useAccessFacts } from "./accessFacts";
 import { UnitListPanel } from "./AdministrationRail";
 import {
   type AdministrationCapability,
@@ -266,9 +266,7 @@ export const OrganisationOverview = ({
 }) => {
   const { defaultOrganisationId, freshness, personalUnitId } = useAccessFacts();
   const creationFacts = useUnitCreationFacts(organisationId);
-  const { data: group } = useGetOrganisationUnits(organisationId, {
-    query: { retry: retryAdministrationRead },
-  });
+  const { data: group } = useGetOrganisationUnits(organisationId);
   const isDefaultOrganisation = organisationInEffectIsDefault(
     organisationId,
     defaultOrganisationId,

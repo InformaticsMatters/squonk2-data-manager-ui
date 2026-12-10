@@ -86,6 +86,39 @@ export const resultTaskPollInterval = (lifecycle: ResultTaskLifecycle): number |
   return lifecycle.kind === "unconfirmed" ? unconfirmedPollIntervalMs : false;
 };
 
+/** What a task's States timeline says after its recorded states, where they leave it unsaid. */
+export type ResultTaskStatesTail = { kind: "failed"; reason: string } | { kind: "pending" };
+
+/**
+ * How a task's States timeline tells its lifecycle, so its progress needs no notice of its own. A
+ * running task ends in a live row after the states it recorded. A failed task's reason, in the Data
+ * Manager's own words, is told on the last `FAILURE` state it recorded, beside that state's own
+ * message unless the message already says it, and after its recorded states only where it recorded
+ * no `FAILURE` state at all. Anything else adds nothing: a read that could not be made says so
+ * itself. The recorded states are never altered.
+ */
+export const resultTaskStatesTimeline = <TState extends { message?: string; state: string }>(
+  lifecycle: ResultTaskLifecycle,
+  states: TState[],
+): { states: TState[]; tail?: ResultTaskStatesTail } => {
+  if (lifecycle.kind === "pending") {
+    return { states, tail: { kind: "pending" } };
+  }
+  if (lifecycle.kind !== "failed") {
+    return { states };
+  }
+  const failureIndex = states.findLastIndex(({ state }) => state === "FAILURE");
+  if (failureIndex === -1) {
+    return { states, tail: { kind: "failed", reason: lifecycle.reason } };
+  }
+  const failure = states[failureIndex];
+  if (failure.message?.includes(lifecycle.reason)) {
+    return { states };
+  }
+  const message = failure.message ? `${failure.message} ${lifecycle.reason}` : lifecycle.reason;
+  return { states: states.with(failureIndex, { ...failure, message }) };
+};
+
 /**
  * Whether the task has accounted for itself. Only a task that finished is settled; a task still
  * running is pending; and progress that could not be read at all establishes nothing, which is a

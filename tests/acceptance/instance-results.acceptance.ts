@@ -133,7 +133,6 @@ test("each lifecycle an instance can reach is told apart, and none of them is as
   await login(page, jobDetail, testInfo);
 
   // Still running: nothing has finished, so what the control would take away is running work.
-  await expect(page.getByText("This instance is still running.")).toBeVisible();
   await expect(page.getByText("Running", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Terminate" })).toBeEnabled();
   await expect(page.getByRole("button", { name: "Delete", exact: true })).toHaveCount(0);
@@ -214,14 +213,14 @@ test("refreshing the section refreshes the instance the URL addresses", async ({
   const subject = subjectFor(testInfo);
   await request.post(`${scenario(subject)}/instance-stage?stage=running`);
   await login(page, jobDetail, testInfo);
-  await expect(page.getByText("This instance is still running.")).toBeVisible();
+  await expect(page.getByText("Running", { exact: true })).toBeVisible();
 
   await request.post(`${scenario(subject)}/instance-stage?stage=done`);
   await page.getByRole("button", { name: "Refresh results" }).click();
 
   // The addressed instance is refreshed under the project that owns it, in place.
   await expect(page.getByText("Succeeded")).toBeVisible();
-  await expect(page.getByText("This instance is still running.")).toHaveCount(0);
+  await expect(page.getByText("Running", { exact: true })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Delete", exact: true })).toBeEnabled();
   await expect(page).toHaveURL(`${acceptanceUrls.app}${jobDetail}`);
 });
@@ -233,13 +232,13 @@ test("an instance still working is asked about again without the caller doing an
   const subject = subjectFor(testInfo);
   await request.post(`${scenario(subject)}/instance-stage?stage=running`);
   await login(page, jobDetail, testInfo);
-  await expect(page.getByText("This instance is still running.")).toBeVisible();
+  await expect(page.getByText("Running", { exact: true })).toBeVisible();
 
   // Nothing is clicked: an instance the Data Manager still reports as working is polled, so the
   // outcome it reaches arrives on its own, in the project and on the route the caller is already on.
   await request.post(`${scenario(subject)}/instance-stage?stage=done`);
   await expect(page.getByText("Succeeded")).toBeVisible({ timeout: 15_000 });
-  await expect(page.getByText("This instance is still running.")).toHaveCount(0);
+  await expect(page.getByText("Running", { exact: true })).toHaveCount(0);
   await expect(page).toHaveURL(`${acceptanceUrls.app}${jobDetail}`);
 });
 
@@ -250,7 +249,7 @@ test("an instance whose progress cannot be read is not reported as finished", as
   const subject = subjectFor(testInfo);
   await request.post(`${scenario(subject)}/instance-stage?stage=running`);
   await login(page, jobDetail, testInfo);
-  await expect(page.getByText("This instance is still running.")).toBeVisible();
+  await expect(page.getByText("Running", { exact: true })).toBeVisible();
 
   // The instance keeps running while its own read starts failing. What it last showed stays on
   // screen, and the read that failed is reported as exactly that rather than as an outcome.
@@ -374,7 +373,7 @@ test("terminating running work removes it from the project that owned it", async
   const subject = subjectFor(testInfo);
   await request.post(`${scenario(subject)}/instance-stage?stage=running`);
   await login(page, jobDetail, testInfo);
-  await expect(page.getByText("This instance is still running.")).toBeVisible();
+  await expect(page.getByText("Running", { exact: true })).toBeVisible();
 
   await page.getByRole("button", { name: "Terminate" }).click();
   await page

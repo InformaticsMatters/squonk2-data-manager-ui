@@ -325,7 +325,7 @@ test("a recoverable failure keeps the workspace and recovers in place", async ({
   await login(page, "administration/charges?billing-cycle=-2", testInfo);
 
   // The frame, the rail and the scope survive; only the section's content is replaced.
-  await expect(page.getByText("The Administration service failed to respond.")).toBeVisible();
+  await expect(page.getByText("The server is temporarily unavailable (HTTP 503).")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Administration", level: 1 })).toBeVisible();
   await expect(railUnits(page).filter({ hasText: "Acceptance Unit" })).toBeVisible();
   await expect(page).toHaveURL(`${acceptanceUrls.app}administration/charges?billing-cycle=-2`);
@@ -343,7 +343,7 @@ test("a section's failure does not follow the caller to another section", async 
   const subject = subjectFor(testInfo);
   await request.post(`${acceptanceUrls.control}/scenario/${subject}/charge-failure?status=503`);
   await login(page, "administration/charges", testInfo);
-  await expect(page.getByText("The Administration service failed to respond.")).toBeVisible();
+  await expect(page.getByText("The server is temporarily unavailable (HTTP 503).")).toBeVisible();
 
   // The frame outlives the section change, so the failure has to be cleared rather than unmounted.
   await page
@@ -351,7 +351,7 @@ test("a section's failure does not follow the caller to another section", async 
     .getByRole("link", { name: "Usage & Inventory" })
     .click();
   await expect(page.getByRole("heading", { name: "Usage & Inventory" })).toBeVisible();
-  await expect(page.getByText("The Administration service failed to respond.")).toHaveCount(0);
+  await expect(page.getByText("The server is temporarily unavailable (HTTP 503).")).toHaveCount(0);
 });
 
 test("a refused report is presented where the report is", async ({ page, request }, testInfo) => {

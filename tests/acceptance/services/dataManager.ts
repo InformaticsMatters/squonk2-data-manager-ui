@@ -1182,6 +1182,7 @@ const handleDataManager = async (request: IncomingMessage, response: ServerRespo
         403: state.fixtures.failures.forbidden,
         404: { error: "fixture-inventory-not-found" },
         429: state.fixtures.failures.rateLimited,
+        500: state.fixtures.failures.serverError,
         503: state.fixtures.failures.serverError,
       };
       return json(response, state.inventoryFailure, bodies[state.inventoryFailure]);

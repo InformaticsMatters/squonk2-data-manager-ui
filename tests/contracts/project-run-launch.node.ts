@@ -201,6 +201,7 @@ test.describe("Launch submission ownership", () => {
     // first one's modal, and an answer to the first launch would withhold the second one.
     const source = readFileSync(path.join(root, "projects/ProjectRunDefinition.tsx"), "utf8");
     expect(source).toContain("const key = `${projectId}-${item.kind}-${definitionId}`");
-    expect(source).toContain("key,");
+    // Passed directly: React rejects a key spread in with the other props.
+    expect(source.match(/key=\{key\}/gu)).toHaveLength(3);
   });
 });

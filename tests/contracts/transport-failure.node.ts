@@ -2,6 +2,8 @@ import { expect, test } from "@playwright/test";
 
 import {
   classifyTransportFailure,
+  isAutomaticallyRetryable,
+  isReportableTransportFailure,
   isTransientTransportFailure,
   NetworkTransportError,
 } from "../../src/api/runtime/classifyTransportFailure";
@@ -110,6 +112,41 @@ test.describe("transport failure classification", () => {
       const cause = { isAxiosError: true, response: { status } };
       expect(isTransientTransportFailure(cause), String(status)).toBe(status === 429);
     }
+  });
+
+  // Reporting is for a defect: the service failing a request it was sent, or a value this client
+  // cannot read at all. A refusal is the service answering as designed, and a lost connection or a
+  // rate limit is the caller's circumstance, so neither is reported.
+  test("reports only server failures and values nothing here can read", () => {
+    for (const [status, kind] of statusCases) {
+      const cause = { isAxiosError: true, response: { status } };
+      expect(isReportableTransportFailure(cause), String(status)).toBe(kind === "server");
+    }
+    expect(isReportableTransportFailure(new Error("boom"))).toBe(true);
+    expect(isReportableTransportFailure(new NetworkTransportError(new Error("offline")))).toBe(
+      false,
+    );
+    expect(isReportableTransportFailure({ code: "ECONNABORTED", isAxiosError: true })).toBe(false);
+  });
+
+  test("repeats automatically only what a moment's wait can change", () => {
+    const repeated = new Set([429, 502, 503, 504]);
+    for (const status of [400, 401, 403, 404, 409, 422, 429, 500, 501, 502, 503, 504, 505]) {
+      const cause = { isAxiosError: true, response: { status } };
+      expect(isAutomaticallyRetryable(cause), String(status)).toBe(repeated.has(status));
+    }
+    expect(isAutomaticallyRetryable({ isAxiosError: true })).toBe(true);
+    expect(isAutomaticallyRetryable(new NetworkTransportError(new TypeError("offline")))).toBe(
+      true,
+    );
+    expect(isAutomaticallyRetryable(new DOMException("slow", "TimeoutError"))).toBe(true);
+    expect(isAutomaticallyRetryable(new TypeError("bug in queryFn"))).toBe(false);
+  });
+
+  test("still offers a manual retry for a 500", () => {
+    expect(isTransientTransportFailure({ isAxiosError: true, response: { status: 500 } })).toBe(
+      true,
+    );
   });
 
   test("preserves unknown explicit status", () => {

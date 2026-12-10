@@ -22,7 +22,6 @@ import { ModalWrapper } from "../../modals/ModalWrapper";
 import { CapabilityReasons } from "../../results/CapabilityReasons";
 import { DebugCheckbox, type DebugValue } from "../DebugCheckbox";
 import { LaunchFeedback } from "../LaunchFeedback";
-import { TEST_JOB_ID } from "../TestJob/jobId";
 import { type RunModalProps } from "../types";
 import { useLaunchForm } from "../useLaunchForm";
 import { JobInputsAndOptionsForm } from "./JobInputsAndOptionsForm";
@@ -66,9 +65,7 @@ export const JobModal = ({
   const { launchInstance } = useRunCommands();
   const { attempt, launch } = useRunLaunch(onLaunched);
   // Get extra details about the job
-  const { data: job } = useGetJob(jobId, undefined, {
-    query: { retry: jobId === TEST_JOB_ID ? 1 : 3 },
-  });
+  const { data: job } = useGetJob(jobId);
   // The name the inherited instance was run under — its own `name`, not the `job_name` the job
   // definition gave it — and only where there is none the job's own identifier once it answers.
   const [nameState, setNameState] = useStateResetOn(job?.job, (jobName) =>

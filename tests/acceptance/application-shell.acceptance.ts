@@ -147,6 +147,63 @@ test("protected login returns to the exact canonical route and allowed query", a
   }
 });
 
+// A request for a token that never reaches the auth server — a laptop waking before its network, a
+// deploy rolling over — says nothing about the session. Signing out over one sends a caller whose
+// Keycloak session has ended to its login page, with a session here that had days left to run.
+const recordSignOuts = (page: Page) => {
+  const signOuts: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().includes("/api/auth/sign-out")) {
+      signOuts.push(request.url());
+    }
+  });
+  return signOuts;
+};
+
+const unreachableTokens = (route: Route) => route.abort("internetdisconnected");
+
+test("the caller stays signed in when a token request fails as the window regains focus", async ({
+  page,
+}, testInfo) => {
+  await login(page, "projects", testInfo);
+  await expect(page.getByRole("heading", { name: "Projects" })).toBeVisible();
+  const signOuts = recordSignOuts(page);
+  await page.route("**/api/auth/get-access-token**", unreachableTokens);
+
+  // The session is fetched again on focus, which is what used to ask for a token as well.
+  const sessionRefetch = page.waitForRequest("**/api/auth/get-session**");
+  await page.evaluate(() => {
+    document.dispatchEvent(new Event("visibilitychange"));
+    globalThis.dispatchEvent(new Event("focus"));
+  });
+  await sessionRefetch;
+  await page.waitForLoadState("networkidle");
+
+  expect(signOuts).toEqual([]);
+  await expect(page).toHaveURL(`${acceptanceUrls.app}projects`);
+  await expect(page.getByRole("heading", { name: "Projects" })).toBeVisible();
+});
+
+test("a page opened while the auth server is unreachable waits for it instead of signing out", async ({
+  page,
+}, testInfo) => {
+  await login(page, "projects", testInfo);
+  await expect(page.getByRole("heading", { name: "Projects" })).toBeVisible();
+  const signOuts = recordSignOuts(page);
+  const failedTokenRequest = page.waitForEvent("requestfailed", (request) =>
+    request.url().includes("/api/auth/get-access-token"),
+  );
+  await page.route("**/api/auth/get-access-token**", unreachableTokens);
+
+  await page.reload();
+  await failedTokenRequest;
+  await page.unroute("**/api/auth/get-access-token**", unreachableTokens);
+
+  await expect(page.getByRole("heading", { name: "Projects" })).toBeVisible();
+  await expect(page).toHaveURL(`${acceptanceUrls.app}projects`);
+  expect(signOuts).toEqual([]);
+});
+
 // The session's cookies carry the Keycloak tokens and run past 8 KB, which the event stream's
 // WebSocket handshake (HTTP/1.1, one `Cookie` line) is refused for by the ingress. The services that
 // share the application's host have no use for them, so they must not be sent there at all.

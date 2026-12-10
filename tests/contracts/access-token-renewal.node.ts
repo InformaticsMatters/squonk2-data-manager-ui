@@ -2,7 +2,9 @@ import { expect, test } from "@playwright/test";
 import Axios, { AxiosError, type AxiosResponse, type InternalAxiosRequestConfig } from "axios";
 
 import {
+  AccessTokenUnavailableError,
   createAccessTokenRenewal,
+  isTransientTokenFailure,
   renewOnTokenRefusal,
 } from "../../src/api/runtime/accessTokenRenewal";
 
@@ -28,6 +30,7 @@ const apiAccepting = (accepted: string, seen: string[]) => (config: InternalAxio
 const renewalOf = (
   issue: () => Promise<{ token: string; expiresAt?: number }>,
   now?: () => number,
+  transient?: (error: unknown) => boolean,
 ) => {
   const installed: string[] = [];
   let lapses = 0;
@@ -38,6 +41,7 @@ const renewalOf = (
       lapses += 1;
     },
     now,
+    transient,
   });
   return { renewal, installed, lapses: () => lapses };
 };
@@ -193,5 +197,68 @@ test.describe("access token renewal", () => {
 
     expect(installed).toEqual(["", ""]);
     expect(lapses()).toBe(0);
+  });
+
+  test("keeps the token it holds through a failure that says nothing about the session", async () => {
+    let clock = 0;
+    let reachable = true;
+    let issued = 0;
+    const { renewal, installed, lapses } = renewalOf(
+      () => {
+        if (!reachable) {
+          return Promise.reject(new TypeError("Failed to fetch"));
+        }
+        issued += 1;
+        return Promise.resolve({ token: `t${issued}`, expiresAt: clock + 1000 });
+      },
+      () => clock,
+      isTransientTokenFailure,
+    );
+    await renewal.renew();
+    reachable = false;
+    clock = 2000;
+
+    await renewal.renewIfDue();
+    await expect(renewal.renewHeld()).rejects.toThrow("Failed to fetch");
+    expect(lapses()).toBe(0);
+
+    reachable = true;
+    await expect(renewal.renewHeld()).resolves.toBe("t2");
+    expect(installed).toEqual(["t1", "t2"]);
+  });
+
+  test("asks for a token on setup only when none is held", async () => {
+    let issued = 0;
+    const { renewal } = renewalOf(() => {
+      issued += 1;
+      return Promise.resolve({ token: `t${issued}` });
+    });
+
+    await renewal.obtain();
+    await renewal.obtain();
+    expect(issued).toBe(1);
+
+    renewal.forget();
+    await renewal.obtain();
+    expect(issued).toBe(2);
+  });
+});
+
+const refusal = (status?: number) => new AccessTokenUnavailableError({ status });
+
+test.describe("a failure to obtain a token", () => {
+  test("is transient when the auth server was never reached or could not answer", () => {
+    expect(isTransientTokenFailure(new TypeError("Failed to fetch"))).toBe(true);
+    for (const status of [0, 408, 429, 500, 502, 503, 504]) {
+      expect(isTransientTokenFailure(refusal(status))).toBe(true);
+    }
+  });
+
+  test("ends the session when the auth server refuses it", () => {
+    // 401: no session. 400: Keycloak rejected the refresh, or the account cannot be read.
+    for (const status of [400, 401, 403, 404]) {
+      expect(isTransientTokenFailure(refusal(status))).toBe(false);
+    }
+    expect(isTransientTokenFailure(refusal())).toBe(false);
   });
 });

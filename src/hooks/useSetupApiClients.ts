@@ -5,30 +5,13 @@ import { setAuthToken as setDMAuthToken } from "@/api/data-manager";
 
 import { captureException } from "@sentry/nextjs";
 
-import { createAccessTokenRenewal } from "../api/runtime/accessTokenRenewal";
+import {
+  AccessTokenUnavailableError,
+  createAccessTokenRenewal,
+  isTransientTokenFailure,
+} from "../api/runtime/accessTokenRenewal";
 import { authClient } from "../lib/auth-client";
 import { releaseTokenGate } from "../utils/api/tokenGate";
-
-/**
- * Why a signed-in caller has no access token, in the terms the auth server used.
- *
- * Recovery is the same whatever the answer — the session cannot authorise anything, so Keycloak is
- * asked again — but the answers are not the same thing at all: a rejected refresh means Keycloak
- * has ended this identity's session, an unreadable account means this deployment could not present
- * one, and an unauthorised call means the session went while it was being used. None of that can
- * be told apart after the fact, so the reason is carried here rather than swallowed.
- */
-export class AccessTokenUnavailableError extends Error {
-  readonly code?: string;
-  readonly status?: number;
-
-  constructor(reason?: { code?: string; message?: string; status?: number }) {
-    super(reason?.message ?? "The auth server returned no access token");
-    this.name = "AccessTokenUnavailableError";
-    this.code = reason?.code;
-    this.status = reason?.status;
-  }
-}
 
 const lapseListeners = new Set<() => void>();
 
@@ -63,7 +46,14 @@ const accessToken = createAccessTokenRenewal({
     // hear it and take the same re-authentication path a failure at setup takes.
     lapseListeners.forEach((notify) => notify());
   },
+  transient: isTransientTokenFailure,
 });
+
+/** How long setup waits before asking again after a transient failure, doubling up to the last. */
+const SETUP_RETRY_DELAYS_MS = [1000, 2000, 4000, 8000, 16_000, 30_000];
+
+/** The session the held token was issued for. */
+let tokenSessionId: string | undefined;
 
 /** A new access token for a caller who already holds one, shared by everyone asking at once. */
 export const renewAccessToken = accessToken.renewHeld;
@@ -82,8 +72,14 @@ export const useSetupApiClients = () => {
     };
   }, []);
 
+  // The session is fetched again whenever the window regains focus, as a new object each time. Only
+  // a different session needs a different token; asking again on every focus would put each one at
+  // the mercy of whatever the network is doing at that moment.
+  const sessionId = session?.session.id;
+
   useEffect(() => {
     let isCurrent = true;
+    let retry: ReturnType<typeof setTimeout> | undefined;
     setStatus("pending");
 
     if (isPending) {
@@ -99,31 +95,47 @@ export const useSetupApiClients = () => {
       }
     };
 
-    if (!session) {
+    if (sessionId !== tokenSessionId) {
       accessToken.forget();
+      tokenSessionId = sessionId;
+    }
+
+    if (!sessionId) {
       completeSetup("ready");
       return () => {
         isCurrent = false;
       };
     }
 
-    accessToken.renew().then(
-      () => {
-        if (isCurrent) {
-          completeSetup("ready");
-        }
-      },
-      () => {
-        if (isCurrent) {
-          completeSetup("error");
-        }
-      },
-    );
+    const attempt = (failures: number) => {
+      accessToken.obtain().then(
+        () => {
+          if (isCurrent) {
+            completeSetup("ready");
+          }
+        },
+        (error: unknown) => {
+          if (!isCurrent) {
+            return;
+          }
+          if (!isTransientTokenFailure(error)) {
+            completeSetup("error");
+            return;
+          }
+          // Nothing says the session is over, so the page waits for an answer rather than signing
+          // the caller out because their network was not ready.
+          const delay = SETUP_RETRY_DELAYS_MS[Math.min(failures, SETUP_RETRY_DELAYS_MS.length - 1)];
+          retry = setTimeout(() => attempt(failures + 1), delay);
+        },
+      );
+    };
+    attempt(0);
 
     return () => {
       isCurrent = false;
+      clearTimeout(retry);
     };
-  }, [session, isPending]);
+  }, [sessionId, isPending]);
 
   return status;
 };

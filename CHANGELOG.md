@@ -1,3 +1,15 @@
+# [7.6.0-dev.3](https://github.com/InformaticsMatters/squonk2-data-manager-ui/compare/7.6.0-dev.2...7.6.0-dev.3) (2026-12-10)
+
+
+### Bug Fixes
+
+* **fonts:** keep Open Sans preloaded to prevent Home layout shift ([5b5ceb3](https://github.com/InformaticsMatters/squonk2-data-manager-ui/commit/5b5ceb38262af7e8238c18d208d83d6038115079))
+
+
+### Performance Improvements
+
+* reduce over-the-wire bundle, font, and API transfer ([bc72236](https://github.com/InformaticsMatters/squonk2-data-manager-ui/commit/bc722366e9744d739a07bbb21483a3a944a7749e))
+
 # [7.6.0-dev.2](https://github.com/InformaticsMatters/squonk2-data-manager-ui/compare/7.6.0-dev.1...7.6.0-dev.2) (2026-12-10)
 
 

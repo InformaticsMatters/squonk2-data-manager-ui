@@ -136,7 +136,9 @@
   "nextBundleAnalysis": {
     "budget": 358400,
     "budgetPercentIncreaseRed": 20,
-    "showDetails": true
+    "showDetails": true,
+    "minimumChangeThreshold": 1024,
+    "skipCommentIfEmpty": true
   },
   "pnpm": {}
 }

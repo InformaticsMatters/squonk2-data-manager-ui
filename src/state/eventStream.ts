@@ -1,4 +1,4 @@
-import { ReadyState } from "react-use-websocket";
+import { type ReadyState } from "react-use-websocket";
 
 import dayjs from "dayjs";
 import utc from "dayjs/plugin/utc";
@@ -7,6 +7,15 @@ import { atom, useAtom } from "jotai";
 import { type ChargeMessage } from "../protobuf/protobuf";
 
 dayjs.extend(utc);
+
+export const WIDE_DESKTOP_SIDEBAR_WIDTH = 320;
+
+// Standard WebSocket ReadyState numeric values, matching `react-use-websocket`'s `ReadyState` enum
+// without pulling the WebSocket library into `/_app`.
+const WS_CONNECTING = 0 as ReadyState;
+const WS_OPEN = 1 as ReadyState;
+const WS_CLOSING = 2 as ReadyState;
+const WS_CLOSED = 3 as ReadyState;
 
 /**
  * Atom to store all events
@@ -21,16 +30,16 @@ export const sessionStartTimeAtom = atom<dayjs.Dayjs | null>(null);
 /**
  * Atom to track WebSocket connection status
  */
-export const webSocketStatusAtom = atom<ReadyState>(ReadyState.CLOSED);
+export const webSocketStatusAtom = atom<ReadyState>(WS_CLOSED);
 
 /**
  * Utility function to derive boolean status flags from ReadyState
  */
 export const getWebSocketStatusFlags = (readyState: ReadyState) => ({
-  isConnected: readyState === ReadyState.OPEN,
-  isConnecting: readyState === ReadyState.CONNECTING,
-  isDisconnected: readyState === ReadyState.CLOSED,
-  isReconnecting: readyState === ReadyState.CLOSING,
+  isConnected: readyState === WS_OPEN,
+  isConnecting: readyState === WS_CONNECTING,
+  isDisconnected: readyState === WS_CLOSED,
+  isReconnecting: readyState === WS_CLOSING,
 });
 
 /**

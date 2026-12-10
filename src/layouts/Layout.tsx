@@ -1,16 +1,13 @@
-import { Activity, type ReactNode } from "react";
+import { Activity, type ReactNode, useState } from "react";
 
 import { Box, LinearProgress, NoSsr, useMediaQuery, useTheme } from "@mui/material";
 import { useAtomValue } from "jotai";
 import dynamic from "next/dynamic";
 
-import {
-  EventStreamSidebar,
-  WIDE_DESKTOP_SIDEBAR_WIDTH,
-} from "../components/eventStream/EventStreamSidebar";
 import { CookiesBanner } from "../components/legal/CookiesBanner";
 import { useIsTransitioning } from "../hooks/useIsTransitioning";
-import { eventStreamSidebarOpenAtom } from "../state/eventStream";
+import { authClient } from "../lib/auth-client";
+import { eventStreamSidebarOpenAtom, WIDE_DESKTOP_SIDEBAR_WIDTH } from "../state/eventStream";
 import { Footer } from "./Footer";
 import Header from "./Header";
 import { RoleBanner } from "./RoleBanner";
@@ -27,6 +24,30 @@ const EventStream = dynamic(
   { ssr: false },
 );
 
+const EventStreamSidebar = dynamic(
+  () =>
+    import("../components/eventStream/EventStreamSidebar").then(
+      (module) => module.EventStreamSidebar,
+    ),
+  { ssr: false },
+);
+
+/**
+ * Mounts the live event stream once a caller has a session, and keeps it mounted while the session
+ * store re-checks across navigations so an active WebSocket is never torn down mid-transition.
+ * Signed-out visitors on Home and Documentation never download the EventStream or protobuf chunks.
+ */
+const AuthenticatedEventStream = () => {
+  const { data: session, isPending } = authClient.useSession();
+  const [hasSession, setHasSession] = useState(false);
+
+  if (!isPending && hasSession !== !!session) {
+    setHasSession(!!session);
+  }
+
+  return hasSession ? <EventStream /> : null;
+};
+
 export interface LayoutProps {
   children: ReactNode;
 }
@@ -42,7 +63,7 @@ const Layout = ({ children }: LayoutProps) => {
 
   return (
     <Box sx={{ display: "flex", flexDirection: "column", minHeight: "100vh" }}>
-      <EventStream />
+      <AuthenticatedEventStream />
       <Box sx={{ zIndex: 1, displayPrint: "none" }}>
         <Header />
       </Box>
@@ -82,7 +103,7 @@ const Layout = ({ children }: LayoutProps) => {
               // zIndex: -1,
             }}
           >
-            <EventStreamSidebar />
+            {isDesktop && isEventSidebarOpen ? <EventStreamSidebar /> : null}
           </Box>
         </Activity>
 

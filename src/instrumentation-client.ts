@@ -2,14 +2,16 @@
 // The config you add here will be used whenever a users loads a page in their browser.
 // https://docs.sentry.io/platforms/javascript/guides/nextjs/
 
-import * as Sentry from "@sentry/nextjs";
+import { addIntegration, init } from "@sentry/nextjs";
 
 import { dataCollection } from "./application/sentryDataCollection";
 
-Sentry.init({
+const dsn = process.env.NEXT_PUBLIC_SENTRY_DSN;
+
+init({
   // Only the release image reports: its Dockerfile sets the DSN, which `next build` inlines. Every
   // other build (acceptance, smoke, CI, local) has none, and Sentry sends nothing without a DSN.
-  dsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
+  dsn,
 
   // Tracing is sampled down in production: a trace on every request buys nothing a tenth does not,
   // and the quota is finite. Everything is traced in a build served locally, where volume is one.
@@ -25,15 +27,17 @@ Sentry.init({
   // This sets the sample rate to be 10%. You may want this to be 100% while
   // in development and sample at a lower rate in production
   replaysSessionSampleRate: 0.1,
-
-  // You can remove this option if you're not planning to use the Sentry Session Replay feature:
-  integrations: [
-    Sentry.replayIntegration({
-      // Additional Replay configuration goes in here, for example:
-      maskAllText: true,
-      blockAllMedia: true,
-    }),
-  ],
 });
 
-export const onRouterTransitionStart = Sentry.captureRouterTransitionStart;
+const loadReplayIntegration = async () => {
+  const { createReplayIntegration } = await import("./application/sentryReplay");
+  addIntegration(createReplayIntegration());
+};
+
+// Load Session Replay asynchronously off the critical initial bundle, and skip it completely in
+// builds without a DSN where Sentry never transmits.
+if (dsn) {
+  void loadReplayIntegration();
+}
+
+export { captureRouterTransitionStart as onRouterTransitionStart } from "@sentry/nextjs";

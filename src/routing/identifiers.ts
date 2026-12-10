@@ -1,15 +1,21 @@
-import { appApiOrganisationGetOrgPathOrgIdRegExp } from "@/api/account-server/organisation/zod";
-import { appApiProductGetProductPathProductIdRegExp } from "@/api/account-server/product/zod";
-import { appApiUnitGetUnitPathUnitIdRegExp } from "@/api/account-server/unit/zod";
-import { appApiApplicationGetApplicationPathApplicationIdRegExp } from "@/api/data-manager/application/zod";
-import { appApiDatasetGetDatasetPathDatasetIdRegExp } from "@/api/data-manager/dataset/zod";
-import { appApiInstanceGetInstancePathInstanceIdRegExp } from "@/api/data-manager/instance/zod";
-import { appApiProjectGetProjectPathProjectIdRegExp } from "@/api/data-manager/project/zod";
-import { appApiTaskGetTaskPathTaskIdRegExp } from "@/api/data-manager/task/zod";
-import {
-  appApiWorkflowGetRunningWorkflowPathRunningWorkflowIdRegExp,
-  appApiWorkflowGetWorkflowPathWorkflowIdRegExp,
-} from "@/api/data-manager/workflow/zod";
+const uuidSuffix = "[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}";
+const prefixedUuid = (prefix: string) => new RegExp(`^${prefix}-${uuidSuffix}$`, "u");
+
+// Defined directly rather than imported from the generated `*.zod.ts` modules so `/_app` does not
+// pull `zod` and nine generated schema files into every page for ten regular expressions.
+// `tests/contracts/identifiers.node.ts` holds every pattern equal to its generated OpenAPI RegExp.
+export const identifierPatterns = {
+  application: /^[a-z][a-z0-9\-.]*$/u,
+  dataset: prefixedUuid("dataset"),
+  instance: prefixedUuid("instance"),
+  organisation: prefixedUuid("org"),
+  product: prefixedUuid("product"),
+  project: prefixedUuid("project"),
+  runningWorkflow: prefixedUuid("r-workflow"),
+  task: prefixedUuid("task"),
+  unit: prefixedUuid("unit"),
+  workflow: prefixedUuid("workflow"),
+} as const;
 
 const positiveIntegerRegExp = /^[1-9]\d*$/u;
 
@@ -29,25 +35,23 @@ export type UnitId = RouteId<"UnitId">;
 export type WorkflowId = RouteId<"WorkflowId">;
 
 export const isProjectId = (value: string): value is ProjectId =>
-  appApiProjectGetProjectPathProjectIdRegExp.test(value);
+  identifierPatterns.project.test(value);
 export const isProductId = (value: string): value is ProductId =>
-  appApiProductGetProductPathProductIdRegExp.test(value);
-export const isTaskId = (value: string): value is TaskId =>
-  appApiTaskGetTaskPathTaskIdRegExp.test(value);
+  identifierPatterns.product.test(value);
+export const isTaskId = (value: string): value is TaskId => identifierPatterns.task.test(value);
 export const isInstanceId = (value: string): value is InstanceId =>
-  appApiInstanceGetInstancePathInstanceIdRegExp.test(value);
+  identifierPatterns.instance.test(value);
 export const isWorkflowId = (value: string): value is WorkflowId =>
-  appApiWorkflowGetWorkflowPathWorkflowIdRegExp.test(value);
+  identifierPatterns.workflow.test(value);
 export const isRunningWorkflowId = (value: string): value is RunningWorkflowId =>
-  appApiWorkflowGetRunningWorkflowPathRunningWorkflowIdRegExp.test(value);
+  identifierPatterns.runningWorkflow.test(value);
 export const isDatasetId = (value: string): value is DatasetId =>
-  appApiDatasetGetDatasetPathDatasetIdRegExp.test(value);
+  identifierPatterns.dataset.test(value);
 export const isApplicationId = (value: string): value is ApplicationId =>
-  value.length <= 253 && appApiApplicationGetApplicationPathApplicationIdRegExp.test(value);
+  value.length <= 253 && identifierPatterns.application.test(value);
 export const isOrganisationId = (value: string): value is OrganisationId =>
-  appApiOrganisationGetOrgPathOrgIdRegExp.test(value);
-export const isUnitId = (value: string): value is UnitId =>
-  appApiUnitGetUnitPathUnitIdRegExp.test(value);
+  identifierPatterns.organisation.test(value);
+export const isUnitId = (value: string): value is UnitId => identifierPatterns.unit.test(value);
 export const isPositiveInteger = (value: string): value is PositiveIntegerString =>
   positiveIntegerRegExp.test(value);
 

@@ -73,6 +73,12 @@ nextConfig = withSentryConfig(nextConfig, {
 
   // Automatically delete source maps after uploading them to Sentry
   sourcemaps: { deleteSourcemapsAfterUpload: true },
+
+  bundleSizeOptimizations: {
+    excludeDebugStatements: true,
+    excludeReplayIframe: true,
+    excludeReplayShadowDom: true,
+  },
 });
 
 export default nextConfig;

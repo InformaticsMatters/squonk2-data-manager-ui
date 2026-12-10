@@ -34,12 +34,12 @@ export const Footer = () => {
           <Grid size={{ sm: 3, xs: 6 }} sx={{ textAlign: "right" }}>
             <List dense sx={{ p: 0 }}>
               <ListItem sx={itemStyles}>
-                <Link component={A} href={{ pathname: "/" }}>
+                <Link component={A} href={{ pathname: "/" }} prefetch={false}>
                   Home
                 </Link>
               </ListItem>
               <ListItem sx={itemStyles}>
-                <Link component={A} href={{ pathname: "/datasets" }}>
+                <Link component={A} href={{ pathname: "/datasets" }} prefetch={false}>
                   Datasets
                 </Link>
               </ListItem>
@@ -48,17 +48,17 @@ export const Footer = () => {
           <Grid size={{ sm: 3, xs: 6 }}>
             <List dense sx={{ p: 0 }}>
               <ListItem sx={itemStyles}>
-                <Link component={A} href={{ pathname: "/projects" }}>
+                <Link component={A} href={{ pathname: "/projects" }} prefetch={false}>
                   Projects
                 </Link>
               </ListItem>
               <ListItem sx={itemStyles}>
-                <Link component={A} href={{ pathname: "/administration" }}>
+                <Link component={A} href={{ pathname: "/administration" }} prefetch={false}>
                   Administration
                 </Link>
               </ListItem>
               <ListItem sx={itemStyles}>
-                <Link component={A} href={{ pathname: "/docs" }}>
+                <Link component={A} href={{ pathname: "/docs" }} prefetch={false}>
                   Docs
                 </Link>
               </ListItem>

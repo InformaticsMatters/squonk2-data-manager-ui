@@ -1,8 +1,11 @@
 import { useEffect, useMemo } from "react";
 
+import { enableMapSet } from "immer";
 import { useImmer } from "use-immer";
 
 import { type TableDataset, type TableDatasetSubRow } from ".";
+
+enableMapSet();
 
 /**
  * A hook used to save selected sub rows. In case a row has been selected, add/remove only its sub

@@ -11,13 +11,13 @@ import {
 } from "@mui/material";
 import { useAtom } from "jotai";
 
-import { eventStreamSidebarOpenAtom } from "../../state/eventStream";
+import { eventStreamSidebarOpenAtom, WIDE_DESKTOP_SIDEBAR_WIDTH } from "../../state/eventStream";
 import { CloseIcon } from "../icons";
 import { EventList } from "./EventList";
 import { EventStreamToggle } from "./EventStreamToggle";
 import { WebSocketStatusIndicator } from "./WebSocketStatusIndicator";
 
-export const WIDE_DESKTOP_SIDEBAR_WIDTH = 320;
+export { WIDE_DESKTOP_SIDEBAR_WIDTH } from "../../state/eventStream";
 
 /**
  * Responsive sidebar that shows the live event stream.

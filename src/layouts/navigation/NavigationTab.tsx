@@ -22,6 +22,7 @@ export const NavigationTab = ({
     color="inherit"
     component={Link}
     href={href}
+    prefetch={false}
     startIcon={icon}
     sx={{
       borderBottom: 3,

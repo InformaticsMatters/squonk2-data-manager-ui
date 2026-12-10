@@ -16,7 +16,6 @@ import {
   QueryClientProvider,
 } from "@tanstack/react-query";
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
-import { enableMapSet } from "immer";
 import { type AppProps } from "next/app";
 import Head from "next/head";
 
@@ -96,8 +95,6 @@ AS_INSTANCE.interceptors.request.use(makeGateInterceptor(AS_INSTANCE));
 renewOnTokenRefusal(DM_INSTANCE, renewAccessToken);
 renewOnTokenRefusal(AS_INSTANCE, renewAccessToken);
 
-enableMapSet();
-
 // Adjust template for MUI given at
 // https://github.com/mui/material-ui/blob/master/examples/nextjs-with-typescript/pages/_app.tsx
 
@@ -137,6 +134,10 @@ const App = (props: CustomAppProps) => {
         }),
         defaultOptions: {
           queries: {
+            // Avoid repeating unchanged reads on rapid navigation or tab switches; mutations still
+            // invalidate affected keys immediately, and polling/fresh-read hooks override as needed.
+            refetchOnWindowFocus: false,
+            staleTime: 30_000,
             retry: (failureCount, error) => failureCount < 3 && isAutomaticallyRetryable(error),
           },
         },

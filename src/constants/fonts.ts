@@ -1,15 +1,13 @@
 import { Fira_Mono as firaMono, Open_Sans as openSans } from "next/font/google";
 import localFont from "next/font/local";
 
-// `preload: false` lets the browser fetch only the styles actually rendered on a page (skipping
-// the italic variable font and unused weights on pages that never render them) while keeping the
-// `@font-face` declarations inline in the initial document.
+// Keep Open Sans preloaded so body copy (including italics on Home) paints without a font-swap
+// layout shift.
 export const openSansFont = openSans({
   weight: "variable",
   style: ["normal", "italic"],
   subsets: ["latin"],
   display: "swap",
-  preload: false,
 });
 
 export const firaMonoFont = firaMono({

@@ -80,7 +80,7 @@
     "axios": "1.22.0",
     "better-auth": "1.7.29",
     "dayjs": "1.11.23",
-    "filesize": "11.0.35",
+    "filesize": "11.0.36",
     "immer": "11.2.14",
     "jotai": "3.1.0",
     "jwt-decode": "4.0.0",

@@ -1,3 +1,11 @@
+# [7.6.0-dev.2](https://github.com/InformaticsMatters/squonk2-data-manager-ui/compare/7.6.0-dev.1...7.6.0-dev.2) (2026-12-10)
+
+
+### Bug Fixes
+
+* **auth:** keep the base path when a sign-in fails ([8525868](https://github.com/InformaticsMatters/squonk2-data-manager-ui/commit/8525868a649e3aa1ce3ef31279d2440c19a5e32e))
+* **auth:** stay signed in when a token request fails transiently ([29d5e8d](https://github.com/InformaticsMatters/squonk2-data-manager-ui/commit/29d5e8dc8f33eba43f4825e15c84595d770856fb))
+
 # [7.6.0-dev.1](https://github.com/InformaticsMatters/squonk2-data-manager-ui/compare/7.5.0...7.6.0-dev.1) (2026-12-10)
 
 

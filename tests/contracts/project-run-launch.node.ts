@@ -148,12 +148,12 @@ test.describe("Launch attempt presentation", () => {
     expect(launchStatement(idleLaunch)).toBeUndefined();
   });
 
-  test("every attempt that is not idle states where the launch stands", () => {
-    expect(launchStatement({ kind: "pending" })).toEqual({
-      message:
-        "This launch has been sent. It cannot be sent again until the Data Manager answers it.",
-      severity: "info",
-    });
+  // A launch in flight is shown by the modal locking itself behind a spinner, not by a sentence.
+  test("a launch in flight says nothing", () => {
+    expect(launchStatement({ kind: "pending" })).toBeUndefined();
+  });
+
+  test("every answered attempt states where the launch stands", () => {
     expect(launchStatement({ kind: "accepted" })).toEqual({
       message: "This launch was accepted. Opening the execution it created.",
       severity: "success",

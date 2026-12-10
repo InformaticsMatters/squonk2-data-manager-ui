@@ -121,6 +121,7 @@ export const JobModal = ({
     <ModalWrapper
       DialogProps={{ maxWidth: "md", fullWidth: true }}
       id={`job-${jobId}`}
+      loadingLabel={attempt.kind === "pending" ? "Starting instance…" : undefined}
       open={open}
       submitDisabled={
         !capabilityIsEnabled(capabilities.launch) || !inputsValid || !launchIsSendable(attempt)

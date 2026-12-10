@@ -1,3 +1,17 @@
+# [7.4.0](https://github.com/InformaticsMatters/squonk2-data-manager-ui/compare/7.3.0...7.4.0) (2026-12-09)
+
+
+### Features
+
+* **run:** lock the run modal behind a spinner while a launch is in flight ([5552106](https://github.com/InformaticsMatters/squonk2-data-manager-ui/commit/5552106d43e21437a57cab0adbbd868ef8e211a6))
+
+# [7.3.0](https://github.com/InformaticsMatters/squonk2-data-manager-ui/compare/7.2.5...7.3.0) (2026-12-09)
+
+
+### Features
+
+* offer to open an application when it becomes ready ([b8fb71b](https://github.com/InformaticsMatters/squonk2-data-manager-ui/commit/b8fb71b97c65269ddea584e5d80a0d6b11c3af9a))
+
 # [7.3.0-dev.1](https://github.com/InformaticsMatters/squonk2-data-manager-ui/compare/7.2.6-dev.2...7.3.0-dev.1) (2026-12-09)
 
 

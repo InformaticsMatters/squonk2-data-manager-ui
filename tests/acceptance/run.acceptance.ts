@@ -616,11 +616,7 @@ test("a workflow launch is answered where it was made, without costing the proje
 
   // Sent twice in one gesture, before any answer and before the control could have been redrawn.
   await page.getByRole("button", { name: "Run", exact: true }).dblclick();
-  await expect(
-    dialog.getByText(
-      "This launch has been sent. It cannot be sent again until the Data Manager answers it.",
-    ),
-  ).toBeVisible();
+  await expect(dialog.getByRole("progressbar", { name: "Starting workflow…" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Run", exact: true })).toBeDisabled();
   // Only one command reached the Data Manager, though two submissions were made.
   expect(await workflowLaunches(request, subject)).toHaveLength(1);
@@ -762,12 +758,8 @@ test("a launch in flight cannot be sent a second time", async ({ page, request }
   // same work twice.
   await page.getByRole("button", { name: "Run", exact: true }).dblclick();
 
-  // While the Data Manager has yet to answer, the launch says so and is no longer offered.
-  await expect(
-    dialog.getByText(
-      "This launch has been sent. It cannot be sent again until the Data Manager answers it.",
-    ),
-  ).toBeVisible();
+  // While the Data Manager has yet to answer, the modal is locked and the launch is no longer offered.
+  await expect(dialog.getByRole("progressbar", { name: "Starting instance…" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Run", exact: true })).toBeDisabled();
   // Only one launch reached the Data Manager, though two submissions were made.
   expect(await instanceLaunches(request, subject)).toHaveLength(1);

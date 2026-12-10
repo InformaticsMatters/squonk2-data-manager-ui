@@ -715,11 +715,7 @@ test("a rerun in flight cannot be sent a second time", async ({ page, request },
 
   // Sent twice in one gesture, before any answer and before the control could have been redrawn.
   await page.getByRole("button", { name: "Run", exact: true }).dblclick();
-  await expect(
-    dialog.getByText(
-      "This launch has been sent. It cannot be sent again until the Data Manager answers it.",
-    ),
-  ).toBeVisible();
+  await expect(dialog.getByRole("progressbar", { name: "Starting instance…" })).toBeVisible();
   // The Data Manager creates an instance per request it accepts, so two submissions of one rerun
   // would run the same work twice.
   expect(await instanceLaunches(request, subject)).toHaveLength(1);

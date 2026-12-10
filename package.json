@@ -78,7 +78,7 @@
     "@types/react-dom": "19.3.0",
     "@types/semver": "7.8.0",
     "axios": "1.22.0",
-    "better-auth": "1.7.29",
+    "better-auth": "1.7.30",
     "dayjs": "1.11.23",
     "filesize": "11.0.35",
     "immer": "11.2.14",

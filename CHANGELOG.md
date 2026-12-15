@@ -1,3 +1,10 @@
+# [7.6.0-dev.5](https://github.com/InformaticsMatters/squonk2-data-manager-ui/compare/7.6.0-dev.4...7.6.0-dev.5) (2026-12-15)
+
+
+### Bug Fixes
+
+* **deps:** update @squonk/mui-theme to 6.1.2 ([319a7b7](https://github.com/InformaticsMatters/squonk2-data-manager-ui/commit/319a7b7ef7b00795a475757423a3469fc8211b9a)), closes [#2247](https://github.com/InformaticsMatters/squonk2-data-manager-ui/issues/2247) [#2248](https://github.com/InformaticsMatters/squonk2-data-manager-ui/issues/2248) [#2249](https://github.com/InformaticsMatters/squonk2-data-manager-ui/issues/2249) [#2250](https://github.com/InformaticsMatters/squonk2-data-manager-ui/issues/2250)
+
 # [7.6.0-dev.4](https://github.com/InformaticsMatters/squonk2-data-manager-ui/compare/7.6.0-dev.3...7.6.0-dev.4) (2026-12-15)
 
 

@@ -29,7 +29,8 @@ jobs:
       - uses: actions/create-github-app-token@v3.4.0
         id: app-token
         with:
-          app-id: ${{ secrets.APP_ID }}
+          # Takes the numeric App ID: GitHub accepts it in place of the Client ID.
+          client-id: ${{ secrets.APP_ID }}
           private-key: ${{ secrets.APP_PRIVATE_KEY }}
 
       - name: Checkout
@@ -86,7 +87,8 @@ jobs:
       - uses: actions/create-github-app-token@v3.4.0
         id: app-token
         with:
-          app-id: ${{ secrets.APP_ID }}
+          # Takes the numeric App ID: GitHub accepts it in place of the Client ID.
+          client-id: ${{ secrets.APP_ID }}
           private-key: ${{ secrets.APP_PRIVATE_KEY }}
 
       # force=false only fast-forwards, so this fails rather than drop commits pushed to dev since.

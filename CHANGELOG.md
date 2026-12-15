@@ -1,3 +1,10 @@
+# [7.6.0-dev.4](https://github.com/InformaticsMatters/squonk2-data-manager-ui/compare/7.6.0-dev.3...7.6.0-dev.4) (2026-12-15)
+
+
+### Bug Fixes
+
+* **theme:** set the colour scheme class before first paint ([f186f9a](https://github.com/InformaticsMatters/squonk2-data-manager-ui/commit/f186f9a3dc9e69f11f1378f356a85499600de3cf)), closes [#2246](https://github.com/InformaticsMatters/squonk2-data-manager-ui/issues/2246)
+
 # [7.6.0-dev.3](https://github.com/InformaticsMatters/squonk2-data-manager-ui/compare/7.6.0-dev.2...7.6.0-dev.3) (2026-12-10)
 
 

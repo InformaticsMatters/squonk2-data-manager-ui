@@ -1,3 +1,4 @@
+import InitColorSchemeScript from "@mui/material/InitColorSchemeScript";
 import {
   documentGetInitialProps,
   DocumentHeadTags,
@@ -38,6 +39,9 @@ const MyDocument = (props: DocumentProps) => {
         <script dangerouslySetInnerHTML={{ __html: markRecentProjects }} />
       </Head>
       <body>
+        {/* Sets the stored colour scheme's class before first paint, so dark mode never flashes
+            light. Must match the theme's `colorSchemeSelector` and the provider's `defaultMode`. */}
+        <InitColorSchemeScript attribute=".mode-%s" defaultMode="light" />
         <Main />
         <NextScript />
       </body>

@@ -261,7 +261,7 @@ test.describe("Inherited billing unit", () => {
     });
     expect(inherited.kind).toBe("unresolved");
     expect(inherited.kind === "unresolved" && inherited.reason).toContain(
-      "billing unit could not be established",
+      "billing unit couldn't be found",
     );
   });
 

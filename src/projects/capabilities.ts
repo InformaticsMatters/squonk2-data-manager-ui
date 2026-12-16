@@ -272,11 +272,9 @@ export type ProjectFileFacts = ProjectCapabilityFacts & { content?: ProjectFileC
 
 const unsafeDirectoryReasons: Record<Exclude<ProjectFileContent, "current">, string> = {
   stale:
-    "This directory could not be refreshed, so changing its contents cannot be established as safe.",
-  unavailable:
-    "This directory is unavailable, so changing its contents cannot be established as safe.",
-  unestablished:
-    "This directory has not loaded yet, so changing its contents cannot be established as safe.",
+    "This directory couldn't be refreshed, so its contents can't be changed right now. Try again later.",
+  unavailable: "You don't have access to this directory, or it no longer exists.",
+  unestablished: "This directory is still loading.",
 };
 
 /**
@@ -304,7 +302,7 @@ export const evaluateProjectFileMutationCapability = (
 export type ProjectDatasetCreationFacts = ProjectFileFacts & { unitId?: string };
 
 const unknownUnitReason =
-  "This project's containing unit could not be established, so a dataset cannot be created from this file.";
+  "A dataset can't be created from this file because this project's unit couldn't be found.";
 
 /**
  * Creating a dataset from one file of the project in the URL. It is a change to the project's
@@ -341,7 +339,7 @@ export type ProjectRunFacts = ProjectCapabilityFacts & {
 };
 
 const staleDefinitionReason =
-  "This definition could not be refreshed, so running it cannot be established as safe.";
+  "This job or workflow couldn't be refreshed, so it can't be run right now. Try again later.";
 
 /**
  * Running one definition in the project in the URL. A confirmed lack of authority is the most
@@ -378,7 +376,7 @@ const foreignResultReason =
   "This result belongs to another project, so it cannot be changed from this project.";
 
 const staleResultReason =
-  "This result could not be refreshed, so changing it cannot be established as safe.";
+  "This result couldn't be refreshed, so it can't be changed right now. Try again later.";
 
 /**
  * Wraps one project action as a result action. A result the addressed project does not own is
@@ -415,7 +413,7 @@ export type ProjectResultInstanceFacts = ProjectResultFacts & {
 };
 
 const unestablishedInstanceReason =
-  "This instance's progress could not be established, so stopping or deleting it cannot be established as safe.";
+  "This instance's status couldn't be loaded, so it can't be stopped or deleted right now. Try again later.";
 
 /**
  * Stopping or deleting one instance of the project in the URL. Ownership and a confirmed lack of
@@ -451,7 +449,7 @@ export type ProjectResultTaskFacts = ProjectResultFacts & { settlement?: ResultT
 const unsettledTaskReasons: Record<Exclude<ResultTaskSettlement, "settled">, string> = {
   pending: "This task is still running, so it cannot be deleted until it is done.",
   unestablished:
-    "This task's progress could not be established, so deleting it cannot be established as safe.",
+    "This task's status couldn't be loaded, so it can't be deleted right now. Try again later.",
 };
 
 /**
@@ -488,7 +486,7 @@ export type ProjectResultWorkflowFacts = ProjectResultFacts & {
 };
 
 const unestablishedWorkflowReason =
-  "This workflow's progress could not be established, so stopping or deleting it cannot be established as safe.";
+  "This workflow's status couldn't be loaded, so it can't be stopped or deleted right now. Try again later.";
 
 /**
  * Stopping or deleting one workflow of the project in the URL. Ownership and a confirmed lack of

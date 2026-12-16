@@ -445,14 +445,13 @@ test.describe("Files capabilities", () => {
   test("a listing that could not be established disables changes rather than offering them", () => {
     expect(evaluateProjectFileMutationCapability({ ...facts(), content: "stale" })).toEqual({
       reason:
-        "This directory could not be refreshed, so changing its contents cannot be established as safe.",
+        "This directory couldn't be refreshed, so its contents can't be changed right now. Try again later.",
       status: "disabled",
     });
     // A cleared listing establishes as little about the directory as a stale one, so a change into
     // it is no safer for the content having been removed rather than left behind.
     expect(evaluateProjectFileMutationCapability({ ...facts(), content: "unavailable" })).toEqual({
-      reason:
-        "This directory is unavailable, so changing its contents cannot be established as safe.",
+      reason: "You don't have access to this directory, or it no longer exists.",
       status: "disabled",
     });
     // A confirmed lack of authority is the more useful explanation, so it is still reported first.
@@ -487,11 +486,7 @@ test.describe("Files capabilities", () => {
     ).toBe("unavailable");
 
     expect(evaluateProjectFileMutationCapability({ ...facts(), content: "unestablished" })).toEqual(
-      {
-        reason:
-          "This directory has not loaded yet, so changing its contents cannot be established as safe.",
-        status: "disabled",
-      },
+      { reason: "This directory is still loading.", status: "disabled" },
     );
   });
 

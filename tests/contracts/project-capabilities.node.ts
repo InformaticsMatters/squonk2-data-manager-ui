@@ -86,7 +86,7 @@ const missingSubscriptionReasons = {
 };
 
 const unknownUnitReason =
-  "This project's containing unit could not be established, so a dataset cannot be created from this file.";
+  "A dataset can't be created from this file because this project's unit couldn't be found.";
 
 const enabled = { status: "enabled" };
 

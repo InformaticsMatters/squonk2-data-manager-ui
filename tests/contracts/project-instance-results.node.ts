@@ -259,7 +259,7 @@ test("stopping or deleting an instance answers to the concrete instance and its 
   ).toEqual({
     status: "disabled",
     reason:
-      "This instance's progress could not be established, so stopping or deleting it cannot be established as safe.",
+      "This instance's status couldn't be loaded, so it can't be stopped or deleted right now. Try again later.",
   });
 
   // Project facts still decide first: authority and ownership are more useful explanations than
@@ -284,7 +284,7 @@ test("stopping or deleting an instance answers to the concrete instance and its 
   // Content a failed refresh left on screen cannot establish that changing it is safe either.
   expect(evaluateResultTerminationCapability(instanceFacts({ content: "stale" }))).toEqual({
     status: "disabled",
-    reason: "This result could not be refreshed, so changing it cannot be established as safe.",
+    reason: "This result couldn't be refreshed, so it can't be changed right now. Try again later.",
   });
 
   // Archiving only protects an instance from automatic deletion and is reversible, so it depends
@@ -312,7 +312,7 @@ test("the instance a caller is looking at is what decides its own retained contr
   expect(capabilities("unestablished").termination).toEqual({
     status: "disabled",
     reason:
-      "This instance's progress could not be established, so stopping or deleting it cannot be established as safe.",
+      "This instance's status couldn't be loaded, so it can't be stopped or deleted right now. Try again later.",
   });
   // An instance's own progress is a fact about that instance alone: it withholds nothing from the
   // tasks and workflows displayed beside it, and nothing from archiving or rerunning it.

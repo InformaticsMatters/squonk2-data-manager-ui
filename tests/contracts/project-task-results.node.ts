@@ -279,7 +279,7 @@ test("deleting a task is withheld until the task itself accounts for being done"
   expect(evaluateResultTaskDeletionCapability(taskFacts({ settlement: "unestablished" }))).toEqual({
     status: "disabled",
     reason:
-      "This task's progress could not be established, so deleting it cannot be established as safe.",
+      "This task's status couldn't be loaded, so it can't be deleted right now. Try again later.",
   });
 
   // Project facts still decide first: authority and ownership are more useful explanations than

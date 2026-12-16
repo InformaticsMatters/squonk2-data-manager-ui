@@ -320,7 +320,8 @@ test("stale result content disables every change and says why", () => {
   for (const evaluate of resultCapabilities) {
     expect(evaluate(stale)).toEqual({
       status: "disabled",
-      reason: "This result could not be refreshed, so changing it cannot be established as safe.",
+      reason:
+        "This result couldn't be refreshed, so it can't be changed right now. Try again later.",
     });
   }
   // A confirmed lack of authority remains the more useful explanation.
@@ -503,7 +504,7 @@ test("every displayed result is offered the capabilities its own owning project 
   });
   expect(stale.termination).toEqual({
     status: "disabled",
-    reason: "This result could not be refreshed, so changing it cannot be established as safe.",
+    reason: "This result couldn't be refreshed, so it can't be changed right now. Try again later.",
   });
 });
 

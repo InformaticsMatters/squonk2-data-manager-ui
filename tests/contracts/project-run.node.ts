@@ -503,7 +503,8 @@ test("a definition the Data Manager disabled cannot be run, whatever authority i
 test("a catalogue that could not be refreshed cannot be launched from", () => {
   expect(evaluateRunLaunchCapability(runFacts({ content: "stale" }))).toEqual({
     status: "disabled",
-    reason: "This definition could not be refreshed, so running it cannot be established as safe.",
+    reason:
+      "This job or workflow couldn't be refreshed, so it can't be run right now. Try again later.",
   });
 });
 
@@ -539,7 +540,7 @@ test("the section resolves one definition's capabilities from the project facts 
     launch: {
       status: "disabled",
       reason:
-        "This definition could not be refreshed, so running it cannot be established as safe.",
+        "This job or workflow couldn't be refreshed, so it can't be run right now. Try again later.",
     },
   });
 });

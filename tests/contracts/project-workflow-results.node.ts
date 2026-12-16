@@ -217,7 +217,7 @@ test("stopping or deleting a workflow answers to the concrete workflow and its p
   ).toEqual({
     status: "disabled",
     reason:
-      "This workflow's progress could not be established, so stopping or deleting it cannot be established as safe.",
+      "This workflow's status couldn't be loaded, so it can't be stopped or deleted right now. Try again later.",
   });
 
   // Project facts still decide first: authority and ownership are more useful explanations than
@@ -242,7 +242,7 @@ test("stopping or deleting a workflow answers to the concrete workflow and its p
   // Content a failed refresh left on screen cannot establish that changing it is safe either.
   expect(evaluateResultWorkflowLifecycleCapability(workflowFacts({ content: "stale" }))).toEqual({
     status: "disabled",
-    reason: "This result could not be refreshed, so changing it cannot be established as safe.",
+    reason: "This result couldn't be refreshed, so it can't be changed right now. Try again later.",
   });
 });
 
@@ -264,7 +264,7 @@ test("the workflow a caller is looking at is what decides its own lifecycle cont
   expect(capabilities("unestablished").workflowLifecycle).toEqual({
     status: "disabled",
     reason:
-      "This workflow's progress could not be established, so stopping or deleting it cannot be established as safe.",
+      "This workflow's status couldn't be loaded, so it can't be stopped or deleted right now. Try again later.",
   });
   // A workflow's own progress is a fact about that workflow alone: it withholds nothing from the
   // tasks and instances displayed beside it.

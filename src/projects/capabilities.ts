@@ -5,6 +5,7 @@ import {
 } from "../application/capability";
 import { type ProjectFileContent } from "./fileFacts";
 import { type ResultInstanceSettlement } from "./instanceFacts";
+import { type ProjectAncestryRead } from "./projectAncestry";
 import { type ResultTaskSettlement } from "./taskFacts";
 import { type ResultWorkflowSettlement } from "./workflowFacts";
 
@@ -54,6 +55,12 @@ export type ProjectCapabilityFacts = {
    * account for, so its absence is a fact in its own right rather than an unknown to guess at.
    */
   subscription?: ProjectSubscriptionState;
+  /**
+   * How the linked subscription read settled. Only consulted when `subscription` is absent, to tell
+   * a refusal (the caller simply has no access to it) from a read that failed and may succeed later.
+   * Absent is read as a refusal.
+   */
+  ancestry?: { kind: ProjectAncestryRead["kind"] };
 };
 
 /**
@@ -139,15 +146,23 @@ const evaluateAdministratorAction =
   };
 
 /**
- * What each kind of spend says when the project's linked subscription could not be read. The
- * project itself is still readable, so the wording names the subscription rather than the project,
- * and says the same thing wherever that spend is offered.
+ * What each kind of spend says when the project's linked subscription is missing. A refusal is the
+ * Account Server's ordinary answer to a caller outside the subscription's unit, so it states the
+ * access the caller lacks; a read that failed is an outage, so it says to try again.
  */
-const unreadableSubscriptionReasons = {
-  execution:
-    "This project's subscription is unavailable, so running work cannot be established as safe.",
-  files:
-    "This project's subscription is unavailable, so changing files cannot be established as safe.",
+const missingSubscriptionReasons = {
+  execution: {
+    failed:
+      "Work can't be run right now because this project's subscription couldn't be loaded. Try again later.",
+    refused:
+      "You can't run work in this project because you don't have access to its subscription.",
+  },
+  files: {
+    failed:
+      "Files can't be changed right now because this project's subscription couldn't be loaded. Try again later.",
+    refused:
+      "You can't change files in this project because you don't have access to its subscription.",
+  },
 };
 
 /**
@@ -161,7 +176,7 @@ const evaluateSpendingAction =
     limitReason,
     requirement,
     unaccountableReason,
-    unreadableReason,
+    missingReasons,
   }: {
     limitReason: string;
     requirement: string;
@@ -171,7 +186,7 @@ const evaluateSpendingAction =
      */
     unaccountableReason?: string;
     /** What is withheld when the project's linked subscription could not be read at all. */
-    unreadableReason: string;
+    missingReasons: { failed: string; refused: string };
   }) =>
   (facts: ProjectCapabilityFacts): ProjectCapability => {
     const { subscription } = facts;
@@ -180,7 +195,13 @@ const evaluateSpendingAction =
     // caller holds, so neither waits on the caller's own facts to be confirmed.
     const unaccountable: ProjectCapability | undefined =
       subscription === undefined
-        ? { status: "disabled", reason: unreadableReason }
+        ? {
+            status: "disabled",
+            reason:
+              facts.ancestry?.kind === "unreadable"
+                ? missingReasons.failed
+                : missingReasons.refused,
+          }
         : unaccountableReason !== undefined && !subscription.accountsForInstances
           ? { status: "disabled", reason: unaccountableReason }
           : undefined;
@@ -252,7 +273,7 @@ export const evaluateProjectDeletionCapability = evaluateAdministratorAction(
 const evaluateFileSpend = evaluateSpendingAction({
   limitReason: "This project's subscription is at its coin limit, so files cannot be changed.",
   requirement: projectEditorRequirements.changeFiles,
-  unreadableReason: unreadableSubscriptionReasons.files,
+  missingReasons: missingSubscriptionReasons.files,
 });
 
 /**
@@ -319,7 +340,7 @@ export const evaluateProjectExecutionCapability = evaluateSpendingAction({
   requirement: projectEditorRequirements.runWork,
   unaccountableReason:
     "This project's subscription does not account for instances, so running work cannot be established as safe.",
-  unreadableReason: unreadableSubscriptionReasons.execution,
+  missingReasons: missingSubscriptionReasons.execution,
 });
 
 /**
@@ -506,6 +527,6 @@ export const evaluateResultRerunCapability = evaluateResultAction(
     requirement: projectEditorRequirements.runWork,
     unaccountableReason:
       "This project's subscription does not account for instances, so running work cannot be established as safe.",
-    unreadableReason: unreadableSubscriptionReasons.execution,
+    missingReasons: missingSubscriptionReasons.execution,
   }),
 );

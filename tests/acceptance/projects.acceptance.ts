@@ -1591,7 +1591,7 @@ test("a project whose subscription is refused stays open, with the spends it can
 
   // Nothing that would spend the subscription's coins is offered, and each says the same why.
   const filesReason =
-    "This project's subscription is unavailable, so changing files cannot be established as safe.";
+    "You can't change files in this project because you don't have access to its subscription.";
   await expect(page.getByRole("button", { name: "Upload unmanaged file" })).toBeDisabled();
   await expect(page.getByRole("button", { name: "Create directory" })).toBeDisabled();
   await expect(page.getByText(filesReason).first()).toBeVisible();
@@ -1611,7 +1611,7 @@ test("a project whose subscription is refused stays open, with the spends it can
   }
   await expect(capabilitySummary).toContainText(filesReason);
   await expect(capabilitySummary).toContainText(
-    "This project's subscription is unavailable, so running work cannot be established as safe.",
+    "You can't run work in this project because you don't have access to its subscription.",
   );
 
   // Everything the project itself answers for stays exactly as available as it was.
@@ -1640,6 +1640,11 @@ test("a subscription read that merely failed is retried in place and the project
       "This project's subscription could not be read, so its coin usage is not shown.",
     ),
   ).toBeVisible();
+  // An outage is not a refusal, so the spends it withholds say to try again rather than that the
+  // caller lacks access.
+  await expect(page.getByRole("region", { name: "What you can do here" })).toContainText(
+    "Files can't be changed right now because this project's subscription couldn't be loaded. Try again later.",
+  );
 
   await request.delete(`${acceptanceUrls.control}/scenario/${subject}/addressed-product-failure`);
   await page.getByRole("button", { name: "Retry" }).click();

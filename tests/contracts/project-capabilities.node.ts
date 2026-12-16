@@ -72,11 +72,19 @@ const unconfirmed = (requirement: string) => ({
   status: "enabled",
 });
 
-const unreadableSubscriptionReasons = {
-  execution:
-    "This project's subscription is unavailable, so running work cannot be established as safe.",
-  files:
-    "This project's subscription is unavailable, so changing files cannot be established as safe.",
+const missingSubscriptionReasons = {
+  execution: {
+    failed:
+      "Work can't be run right now because this project's subscription couldn't be loaded. Try again later.",
+    refused:
+      "You can't run work in this project because you don't have access to its subscription.",
+  },
+  files: {
+    failed:
+      "Files can't be changed right now because this project's subscription couldn't be loaded. Try again later.",
+    refused:
+      "You can't change files in this project because you don't have access to its subscription.",
+  },
 };
 
 const unknownUnitReason =
@@ -118,13 +126,13 @@ const editorActions = [
     evaluate: evaluateProjectFileMutationCapability,
     limitReason: "This project's subscription is at its coin limit, so files cannot be changed.",
     requirement: "You must be a project editor or administrator to change project files.",
-    unreadableReason: unreadableSubscriptionReasons.files,
+    missingReasons: missingSubscriptionReasons.files,
   },
   {
     evaluate: evaluateProjectExecutionCapability,
     limitReason: "This project's subscription is at its coin limit, so work cannot be run.",
     requirement: "You must be a project editor or administrator to run work in this project.",
-    unreadableReason: unreadableSubscriptionReasons.execution,
+    missingReasons: missingSubscriptionReasons.execution,
   },
 ] as const;
 
@@ -312,7 +320,8 @@ const datasetFacts = ({ unitId, ...options }: FactOptions & { unitId?: string })
 
 test.describe("A project whose linked subscription could not be read", () => {
   test("withholds every spend with the same reason, whatever authority the caller holds", () => {
-    for (const { evaluate, unreadableReason } of editorActions) {
+    for (const { evaluate, missingReasons } of editorActions) {
+      const unreadableReason = missingReasons.refused;
       expect(evaluate(facts({ hasSubscription: false, username: administrator }))).toEqual(
         disabled(unreadableReason),
       );
@@ -333,6 +342,18 @@ test.describe("A project whose linked subscription could not be read", () => {
     }
   });
 
+  test("says the caller lacks access when the read was refused, and to retry when it failed", () => {
+    for (const { evaluate, missingReasons } of editorActions) {
+      const base = { hasSubscription: false, username: editor } as const;
+      expect(evaluate({ ...facts(base), ancestry: { kind: "unavailable" } })).toEqual(
+        disabled(missingReasons.refused),
+      );
+      expect(evaluate({ ...facts(base), ancestry: { kind: "unreadable" } })).toEqual(
+        disabled(missingReasons.failed),
+      );
+    }
+  });
+
   test("leaves every ordinary administration of the project itself available", () => {
     for (const { evaluate } of administratorActions) {
       expect(evaluate(facts({ hasSubscription: false, username: administrator }))).toEqual(enabled);
@@ -345,7 +366,7 @@ test.describe("A project whose linked subscription could not be read", () => {
 
   test("keeps rerunning one of its results withheld for the same reason", () => {
     expect(evaluateResultRerunCapability(ownResultFacts({ hasSubscription: false }))).toEqual(
-      disabled(unreadableSubscriptionReasons.execution),
+      disabled(missingSubscriptionReasons.execution.refused),
     );
   });
 });
@@ -366,7 +387,7 @@ test.describe("Creating a dataset from a project file", () => {
       evaluateProjectDatasetCreationCapability(
         datasetFacts({ hasSubscription: false, unitId: "unit-one", username: administrator }),
       ),
-    ).toEqual(disabled(unreadableSubscriptionReasons.files));
+    ).toEqual(disabled(missingSubscriptionReasons.files.refused));
   });
 
   test("is withheld where no unit could be named for the project", () => {

@@ -1,3 +1,12 @@
+# [7.6.0-dev.6](https://github.com/InformaticsMatters/squonk2-data-manager-ui/compare/7.6.0-dev.5...7.6.0-dev.6) (2026-12-16)
+
+
+### Bug Fixes
+
+* **projects:** settle a failed project read in place rather than throwing it ([835d521](https://github.com/InformaticsMatters/squonk2-data-manager-ui/commit/835d521b8291034a01ff3d27b833a66b19b84638))
+* **projects:** tell a refused subscription apart from one that failed to load ([08cca61](https://github.com/InformaticsMatters/squonk2-data-manager-ui/commit/08cca61211416c4636600b495992ab480e409d6a))
+* say plainly why a change is withheld after a read could not be trusted ([7da397f](https://github.com/InformaticsMatters/squonk2-data-manager-ui/commit/7da397f05046e9f468cc9ce7d28a23219e11cba5))
+
 # [7.6.0-dev.5](https://github.com/InformaticsMatters/squonk2-data-manager-ui/compare/7.6.0-dev.4...7.6.0-dev.5) (2026-12-15)
 
 

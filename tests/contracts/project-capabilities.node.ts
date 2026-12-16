@@ -1,4 +1,4 @@
-import { type ProductDmProjectTier, type ProductDmStorage } from "@/api/account-server";
+import { type ProductDmProjectTier } from "@/api/account-server";
 import { type ProjectDetail } from "@/api/data-manager";
 
 import { expect, test } from "@playwright/test";
@@ -38,7 +38,6 @@ const project = (overrides: Partial<ProjectDetail> = {}) =>
   }) as ProjectCapabilityFacts["project"];
 
 type FactOptions = Partial<ProjectDetail> & {
-  accountsForInstances?: boolean;
   atLimit?: boolean;
   freshness?: "current" | "stale";
   /** Passing this as `false` is a project whose linked subscription could not be read at all. */
@@ -49,7 +48,6 @@ type FactOptions = Partial<ProjectDetail> & {
 
 const facts = (options: FactOptions = {}): ProjectCapabilityFacts => {
   const {
-    accountsForInstances = true,
     atLimit = false,
     freshness,
     hasSubscription = true,
@@ -61,7 +59,7 @@ const facts = (options: FactOptions = {}): ProjectCapabilityFacts => {
   return {
     caller,
     project: project(projectOverrides),
-    ...(hasSubscription ? { subscription: { accountsForInstances, atLimit } } : {}),
+    ...(hasSubscription ? { subscription: { atLimit } } : {}),
     ...(freshness ? { freshness } : {}),
   };
 };
@@ -89,9 +87,6 @@ const missingSubscriptionReasons = {
 
 const unknownUnitReason =
   "This project's containing unit could not be established, so a dataset cannot be created from this file.";
-
-const unaccountableExecutionReason =
-  "This project's subscription does not account for instances, so running work cannot be established as safe.";
 
 const enabled = { status: "enabled" };
 
@@ -271,38 +266,6 @@ test.describe("Incomplete and stale project facts", () => {
       expect(capabilityReason(evaluate(facts({ username: undefined })))).toContain(requirement);
     }
   });
-
-  test("spending stays disabled with an explicit reason when safety cannot be established", () => {
-    // Only a project-tier subscription accounts for instances, so work run against any other
-    // linked subscription could not be charged for, whatever authority the caller holds.
-    const unaccountable = (options: FactOptions) =>
-      evaluateProjectExecutionCapability(facts({ accountsForInstances: false, ...options }));
-    expect(unaccountable({ username: administrator })).toEqual(
-      disabled(unaccountableExecutionReason),
-    );
-    expect(unaccountable({ username: editor })).toEqual(disabled(unaccountableExecutionReason));
-    // It outranks the optimistic stale fallback, so incomplete facts still explain the safety.
-    expect(unaccountable({ freshness: "stale", username: administrator })).toEqual(
-      disabled(unaccountableExecutionReason),
-    );
-    expect(unaccountable({ username: undefined })).toEqual(disabled(unaccountableExecutionReason));
-    // A confirmed lack of authority stays the more useful explanation, exactly as at the coin limit.
-    expect(unaccountable({ username: observer })).toEqual(
-      disabled("You must be a project editor or administrator to run work in this project."),
-    );
-
-    // Every linked subscription accounts for storage, and administration never spends coins.
-    expect(
-      evaluateProjectFileMutationCapability(
-        facts({ accountsForInstances: false, username: administrator }),
-      ),
-    ).toEqual(enabled);
-    for (const { evaluate } of administratorActions) {
-      expect(evaluate(facts({ accountsForInstances: false, username: administrator }))).toEqual(
-        enabled,
-      );
-    }
-  });
 });
 
 /** One result of the project in the URL, so a result action reads nothing about another project. */
@@ -444,7 +407,6 @@ test.describe("Project subscription facts", () => {
     } as ProductDmProjectTier;
 
     expect(describeProjectSubscription(product)).toEqual({
-      accountsForInstances: true,
       allowance: 100,
       atLimit: false,
       billingDay: 1,
@@ -457,36 +419,6 @@ test.describe("Project subscription facts", () => {
       storageCoinsUsed: 5,
       storageSize: "1 GB",
       tier: "Bronze",
-      used: 25,
-    });
-  });
-
-  test("a storage subscription keeps its billing facts without inventing a tier or instances", () => {
-    const product = {
-      claimable: false,
-      coins: { ...coins, at_limit: true },
-      product: {
-        created: "2026-01-02T03:04:05Z",
-        id: productId,
-        type: "DATA_MANAGER_STORAGE_SUBSCRIPTION",
-      },
-      storage,
-    } as ProductDmStorage;
-
-    expect(describeProjectSubscription(product)).toEqual({
-      accountsForInstances: false,
-      allowance: 100,
-      atLimit: true,
-      billingDay: 1,
-      burnRate: 3,
-      instanceCoinsUsed: undefined,
-      limit: 200,
-      prediction: 12,
-      productId,
-      remainingDays: 30,
-      storageCoinsUsed: 5,
-      storageSize: "1 GB",
-      tier: undefined,
       used: 25,
     });
   });

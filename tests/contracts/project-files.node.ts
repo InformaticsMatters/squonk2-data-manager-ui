@@ -420,7 +420,7 @@ test.describe("Files mutations", () => {
 const facts = (overrides: Partial<ProjectCapabilityFacts> = {}): ProjectCapabilityFacts => ({
   caller: { username: "editor" },
   project: { administrators: [], creator: "creator", editors: ["editor"], observers: [] },
-  subscription: { accountsForInstances: true, atLimit: false },
+  subscription: { atLimit: false },
   ...overrides,
 });
 
@@ -497,9 +497,7 @@ test.describe("Files capabilities", () => {
 
   test("a subscription at its coin limit explains why files cannot be changed", () => {
     expect(
-      evaluateProjectFileMutationCapability(
-        facts({ subscription: { accountsForInstances: true, atLimit: true } }),
-      ),
+      evaluateProjectFileMutationCapability(facts({ subscription: { atLimit: true } })),
     ).toEqual({
       reason: "This project's subscription is at its coin limit, so files cannot be changed.",
       status: "disabled",

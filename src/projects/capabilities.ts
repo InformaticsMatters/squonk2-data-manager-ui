@@ -37,12 +37,8 @@ export type ProjectMembershipFacts = {
   observers: string[];
 };
 
-/**
- * The state of the project's linked subscription. `accountsForInstances` is false for a linked
- * subscription that declares no instance accounting, so work run in the project could not be
- * charged for; `atLimit` is its own coin state.
- */
-export type ProjectSubscriptionState = { accountsForInstances: boolean; atLimit: boolean };
+/** The coin state of the project's linked subscription, which is always project-tier. */
+export type ProjectSubscriptionState = { atLimit: boolean };
 
 export type ProjectCapabilityFacts = {
   caller: ProjectCaller;
@@ -175,25 +171,18 @@ const evaluateSpendingAction =
   ({
     limitReason,
     requirement,
-    unaccountableReason,
     missingReasons,
   }: {
     limitReason: string;
     requirement: string;
-    /**
-     * Absent for an action every linked subscription accounts for. Present for an action that needs
-     * instance accounting, which only a project-tier subscription declares.
-     */
-    unaccountableReason?: string;
     /** What is withheld when the project's linked subscription could not be read at all. */
     missingReasons: { failed: string; refused: string };
   }) =>
   (facts: ProjectCapabilityFacts): ProjectCapability => {
     const { subscription } = facts;
-    // A subscription that could not be read and one that cannot account for the action are the
-    // same kind of answer: the spend could not be established as safe, whatever authority the
-    // caller holds, so neither waits on the caller's own facts to be confirmed.
-    const unaccountable: ProjectCapability | undefined =
+    // A subscription that could not be read withholds the spend whatever authority the caller
+    // holds, so it does not wait on the caller's own facts to be confirmed.
+    const missing: ProjectCapability | undefined =
       subscription === undefined
         ? {
             status: "disabled",
@@ -202,18 +191,16 @@ const evaluateSpendingAction =
                 ? missingReasons.failed
                 : missingReasons.refused,
           }
-        : unaccountableReason !== undefined && !subscription.accountsForInstances
-          ? { status: "disabled", reason: unaccountableReason }
-          : undefined;
+        : undefined;
 
     if (!factsAreConfirmed(facts)) {
-      return unaccountable ?? unconfirmed(requirement);
+      return missing ?? unconfirmed(requirement);
     }
     if (!edits(facts)) {
       return { status: "disabled", reason: requirement };
     }
-    if (unaccountable) {
-      return unaccountable;
+    if (missing) {
+      return missing;
     }
     return subscription?.atLimit
       ? { status: "disabled", reason: limitReason }
@@ -338,8 +325,6 @@ export const evaluateProjectDatasetCreationCapability = (
 export const evaluateProjectExecutionCapability = evaluateSpendingAction({
   limitReason: "This project's subscription is at its coin limit, so work cannot be run.",
   requirement: projectEditorRequirements.runWork,
-  unaccountableReason:
-    "This project's subscription does not account for instances, so running work cannot be established as safe.",
   missingReasons: missingSubscriptionReasons.execution,
 });
 
@@ -525,8 +510,6 @@ export const evaluateResultRerunCapability = evaluateResultAction(
   evaluateSpendingAction({
     limitReason: "This project's subscription is at its coin limit, so work cannot be run.",
     requirement: projectEditorRequirements.runWork,
-    unaccountableReason:
-      "This project's subscription does not account for instances, so running work cannot be established as safe.",
     missingReasons: missingSubscriptionReasons.execution,
   }),
 );

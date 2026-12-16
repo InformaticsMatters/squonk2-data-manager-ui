@@ -1,7 +1,6 @@
 import {
   type OrganisationAllDetail,
   type ProductDmProjectTier,
-  type ProductDmStorage,
   type ProductUnitGetResponse,
   type UnitAllDetail,
 } from "@/api/account-server";
@@ -18,7 +17,7 @@ export type LinkedProject = ProjectDetail & { product_id: string };
  */
 export type ProjectAncestry = {
   organisation: OrganisationAllDetail;
-  product: ProductDmProjectTier | ProductDmStorage;
+  product: ProductDmProjectTier;
   unit: UnitAllDetail;
 };
 
@@ -48,11 +47,14 @@ export const resolveProjectAncestry = (
   response: ProductUnitGetResponse,
 ): ProjectAncestry => {
   const product = response.product;
+  // A project is only ever linked to a project-tier subscription; a storage product here is as
+  // much a broken link as one naming another project.
   if (
+    !("instance" in product) ||
     product.product.id !== project.product_id ||
     (project.organisation_id && project.organisation_id !== product.organisation.id) ||
     (project.unit_id && project.unit_id !== product.unit.id) ||
-    ("claim" in product && product.claim && product.claim.id !== project.project_id)
+    (product.claim && product.claim.id !== project.project_id)
   ) {
     throw new Error(`Project ${project.project_id} does not match its linked product ancestry`);
   }

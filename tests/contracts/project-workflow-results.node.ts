@@ -198,7 +198,7 @@ const workflowFacts = (
     project: project(),
     routeProjectId: projectId,
     settlement: "settled",
-    subscription: { accountsForInstances: true, atLimit: false },
+    subscription: { atLimit: false },
     ...rest,
   };
 };
@@ -251,7 +251,7 @@ test("the workflow a caller is looking at is what decides its own lifecycle cont
     caller: { username: editor },
     freshness: "current",
     project: project(),
-    subscription: { accountsForInstances: true, atLimit: false },
+    subscription: { atLimit: false },
   } as Parameters<typeof resolveResultCapabilities>[0];
   const capabilities = (workflowSettlement?: "pending" | "settled" | "unestablished") =>
     resolveResultCapabilities(facts, {

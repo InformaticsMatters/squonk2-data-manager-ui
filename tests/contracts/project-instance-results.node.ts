@@ -240,7 +240,7 @@ const instanceFacts = (
     project: project(),
     routeProjectId: projectId,
     settlement: "settled",
-    subscription: { accountsForInstances: true, atLimit: false },
+    subscription: { atLimit: false },
     ...rest,
   };
 };
@@ -299,7 +299,7 @@ test("the instance a caller is looking at is what decides its own retained contr
     caller: { username: editor },
     freshness: "current",
     project: project(),
-    subscription: { accountsForInstances: true, atLimit: false },
+    subscription: { atLimit: false },
   } as Parameters<typeof resolveResultCapabilities>[0];
   const capabilities = (instanceSettlement?: "pending" | "settled" | "unestablished") =>
     resolveResultCapabilities(facts, {

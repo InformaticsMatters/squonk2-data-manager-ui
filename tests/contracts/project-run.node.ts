@@ -460,7 +460,7 @@ const runFacts = ({
   content,
   definitionUnavailability,
   freshness = "current",
-  subscription = { accountsForInstances: true, atLimit: false },
+  subscription = { atLimit: false },
   username = editor,
 }: Partial<ProjectRunFacts> & { username?: string } = {}): ProjectRunFacts => ({
   caller: { username },
@@ -507,23 +507,10 @@ test("a catalogue that could not be refreshed cannot be launched from", () => {
   });
 });
 
-test("a coin limit and a subscription without instance accounting each explain themselves", () => {
-  expect(
-    evaluateRunLaunchCapability(
-      runFacts({ subscription: { accountsForInstances: true, atLimit: true } }),
-    ),
-  ).toEqual({
+test("a coin limit explains itself", () => {
+  expect(evaluateRunLaunchCapability(runFacts({ subscription: { atLimit: true } }))).toEqual({
     status: "disabled",
     reason: "This project's subscription is at its coin limit, so work cannot be run.",
-  });
-  expect(
-    evaluateRunLaunchCapability(
-      runFacts({ subscription: { accountsForInstances: false, atLimit: false } }),
-    ),
-  ).toEqual({
-    status: "disabled",
-    reason:
-      "This project's subscription does not account for instances, so running work cannot be established as safe.",
   });
 });
 

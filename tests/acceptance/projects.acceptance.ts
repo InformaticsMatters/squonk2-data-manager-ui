@@ -141,6 +141,15 @@ test("Project 403 and 404 share a non-disclosing result and clear recent content
     .poll(() => page.evaluate((key) => localStorage.getItem(key), RECENT_PROJECTS_STORAGE_KEY))
     .toContain(fixtureIds.project);
 
+  // A missing project is an answer, so the application logs nothing as an error (which the
+  // development overlay would report as a runtime error); the browser's own line for the refused
+  // request is not the application's.
+  const errors: string[] = [];
+  page.on("console", (message) => {
+    if (message.type() === "error" && !message.text().startsWith("Failed to load resource")) {
+      errors.push(message.text());
+    }
+  });
   await request.post(`${acceptanceUrls.control}/scenario/${subject}/project-failure?status=404`);
   await page.reload();
   await expect(
@@ -151,6 +160,7 @@ test("Project 403 and 404 share a non-disclosing result and clear recent content
     .poll(() => page.evaluate((key) => localStorage.getItem(key), RECENT_PROJECTS_STORAGE_KEY))
     .not.toContain(fixtureIds.project);
   await expect(page).toHaveURL(`${acceptanceUrls.app}${projectPath}`);
+  expect(errors).toEqual([]);
 });
 
 test("a lapsed session keeps the project it could not read and offers the way back", async ({

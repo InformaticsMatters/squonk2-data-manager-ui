@@ -3,7 +3,7 @@ import { type ReactNode, Suspense, useEffect, useMemo } from "react";
 import { type ProductUnitGetResponse } from "@/api/account-server";
 import { getGetProductSuspenseQueryOptions } from "@/api/account-server/product";
 import { type ProjectDetail } from "@/api/data-manager";
-import { useGetProjectSuspense } from "@/api/data-manager/project";
+import { getGetProjectSuspenseQueryOptions } from "@/api/data-manager/project";
 
 import { Box, Container, Skeleton, Stack, TextField, Typography } from "@mui/material";
 import { ErrorBoundary } from "@sentry/nextjs";
@@ -277,6 +277,15 @@ const ProjectWorkspaceMount = ({
     [product.data, product.error, project],
   );
   const { asPath } = useRouter();
+  // The project names the tab in place of "Projects", so two projects' tabs differ. Next keeps the
+  // title of the `<Head>` that rendered last, so this one is the same element until what it says
+  // changes: re-rendering it whenever the project read refetches would take the tab back from a
+  // page within the project that names itself, such as a viewed file.
+  const sectionLabel = projectSectionLabel(routeProjectSection(asPath, project.project_id));
+  const pageHead = useMemo(
+    () => <PageHead parts={[sectionLabel, project.name]} />,
+    [project.name, sectionLabel],
+  );
   const [, setOrganisation, organisationId] = useSelectedOrganisation();
   const organisation = resolvedAncestry(workspace.ancestry)?.organisation;
   const adopted = organisation === undefined || organisation.id === organisationId;
@@ -302,10 +311,7 @@ const ProjectWorkspaceMount = ({
 
   return (
     <RouteProjectProvider workspace={workspace}>
-      {/* The project names the tab in place of "Projects", so two projects' tabs differ. */}
-      <PageHead
-        parts={[projectSectionLabel(routeProjectSection(asPath, project.project_id)), project.name]}
-      />
+      {pageHead}
       {children}
     </RouteProjectProvider>
   );
@@ -344,17 +350,25 @@ const ProjectAncestryBoundary = ({
   );
 };
 
+/**
+ * Reads the project and mounts it, or says why it could not. A failed read is an answer rendered in
+ * place rather than thrown into the boundary, because React logs every error a boundary catches and
+ * the development overlay reports a missing project as a runtime error. The read stays observed, so
+ * a retried read lands here in place.
+ */
 const ProjectBoundary = ({ children, projectId }: { children: ReactNode; projectId: string }) => {
-  const projectQuery = useGetProjectSuspense(projectId, {
-    query: { refetchOnMount: "always", retry: false },
-  });
-  if (projectQuery.error) {
-    throw projectQuery.error;
+  const { data, error } = useSettledQuery(
+    getGetProjectSuspenseQueryOptions(projectId, {
+      query: { refetchOnMount: "always", retry: false },
+    }),
+  );
+  if (error) {
+    return <ProjectFailure error={error} projectId={projectId} retry={() => undefined} />;
   }
-  if (projectQuery.data.project_id !== projectId) {
+  if (data.project_id !== projectId) {
     throw new Error(`Project response does not match URL project ${projectId}`);
   }
-  return <ProjectAncestryBoundary project={projectQuery.data}>{children}</ProjectAncestryBoundary>;
+  return <ProjectAncestryBoundary project={data}>{children}</ProjectAncestryBoundary>;
 };
 
 export const ProjectOrganisationBoundary = ({ children }: { children: ReactNode }) => {

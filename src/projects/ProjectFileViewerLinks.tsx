@@ -83,7 +83,12 @@ export const ProjectFileViewerLinks = ({
 
   return (
     <>
-      <Link {...bindTrigger(popupState)} component="button" variant="body1">
+      <Link
+        {...bindTrigger(popupState)}
+        component="button"
+        sx={{ textAlign: "left" }}
+        variant="body1"
+      >
         {fileName}
       </Link>
       <Popover

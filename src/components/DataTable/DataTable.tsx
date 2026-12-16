@@ -426,6 +426,9 @@ export const DataTable = <Data extends Record<string, any>>(props: DataTableProp
                           {...customCellProps}
                           key={cell.id}
                           sx={(theme) => ({
+                            // A fixed-width column wraps a long unbroken value, such as a file
+                            // name, rather than letting it spill into the next column
+                            overflowWrap: "anywhere",
                             pl: cell.column.getCanSort()
                               ? theme.spacing(2 + 2 * row.depth)
                               : undefined,

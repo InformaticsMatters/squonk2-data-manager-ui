@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 
-import { Box } from "@mui/material";
+import { Box, Link } from "@mui/material";
 import { createColumnHelper } from "@tanstack/react-table";
 
 import { AppScaffold } from "../../stories/decorators";
@@ -14,6 +14,21 @@ interface Entry {
 const columnHelper = createColumnHelper<DataTableFeatures, Entry>();
 const columns = [columnHelper.accessor("name", { header: "Name" })];
 
+/** A name column shaped like the Files listing's, beside a column of declared width. */
+const fixedColumns = [
+  columnHelper.accessor("name", {
+    cell: ({ getValue }) => (
+      <Box sx={{ display: "flex" }}>
+        <Link component="button" sx={{ textAlign: "left" }}>
+          {getValue()}
+        </Link>
+      </Box>
+    ),
+    header: "Name",
+  }),
+  columnHelper.accessor(() => "owner", { header: "Owner", id: "owner", meta: { width: "40%" } }),
+];
+
 const entries = (count: number) =>
   Array.from({ length: count }, (_, index) => {
     const name = `entry-${String(index + 1).padStart(3, "0")}`;
@@ -26,21 +41,29 @@ export interface ListingProps {
   height?: number;
   /** Holds the listing as not yet answered. */
   isLoading?: boolean;
+  /** Names the first entry with one long unbroken word, beside a column of declared width. */
+  longName?: boolean;
 }
 
 /**
  * A listing of `count` entries, each with one sub-row, whose selections are recorded by name.
  */
-export const Listing = ({ count = 150, height, isLoading }: ListingProps) => {
+export const Listing = ({ count = 150, height, isLoading, longName }: ListingProps) => {
   const [selected, setSelected] = useState<string[]>([]);
-  const data = useMemo(() => entries(count), [count]);
+  const data = useMemo(() => {
+    const listing = entries(count);
+    if (longName) {
+      listing[0] = { name: `${"Substrate_".repeat(20)}.jmodel`, subRows: [] };
+    }
+    return listing;
+  }, [count, longName]);
 
   return (
     <AppScaffold>
       <Box sx={{ "& .MuiPaper-root": { height } }}>
         <DataTable
           subRowsEnabled
-          columns={columns}
+          columns={longName ? fixedColumns : columns}
           data={data}
           getRowId={(row) => row.name}
           initialSelection={[]}

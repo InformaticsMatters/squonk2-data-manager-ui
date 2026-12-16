@@ -115,3 +115,16 @@ test("a loading listing keeps its headings and previews rows in place of an empt
   // The heading row and five placeholder rows
   await expect(component.getByRole("row")).toHaveCount(6);
 });
+
+test("a long unbroken name wraps within its column", async ({ mount }) => {
+  const component = await mount<typeof Listing>("components/DataTable/DataTable/Listing", {
+    longName: true,
+  });
+
+  const name = component.getByRole("button", { name: /^(Substrate_)+\.jmodel$/u });
+  const owner = component.getByRole("row").nth(1).getByRole("cell", { name: "owner" });
+  const nameBox = await name.boundingBox();
+  const ownerBox = await owner.boundingBox();
+
+  expect((nameBox?.x ?? 0) + (nameBox?.width ?? 0)).toBeLessThanOrEqual(ownerBox?.x ?? 0);
+});

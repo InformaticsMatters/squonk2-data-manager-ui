@@ -113,8 +113,8 @@ Changed lines/files are formatted by when a `git commit` is made.
 
 Official builds are handled by GitHub Actions and container images pushed
 to Docker-Hub. Refer to the `.github/workflows` files to see the official
-build commands, which can be run from the project clone to produce an
-[nginx] web-container: -
+build commands, which can be run from the project clone to produce a
+container image: -
 
     $ docker build . \
         --build-arg GIT_SHA=$(git rev-parse HEAD) \
@@ -172,4 +172,3 @@ Due to the use of [MDX](https://mdxjs.com/) and the node-dependent release mecha
 ---
 
 [ansible playbook repo]: https://github.com/InformaticsMatters/squonk2-data-manager-ui-ansible
-[nginx]: https://hub.docker.com/_/nginx

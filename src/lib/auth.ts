@@ -70,7 +70,8 @@ export const auth = betterAuth({
 
   // The cookies carry the Keycloak tokens and run past 8 KB. Scoped to the host root they reach
   // every service behind the same ingress, and the event stream's WebSocket handshake — HTTP/1.1,
-  // one `Cookie` line — is refused with a 400 once that line outgrows nginx's header buffer.
+  // one `Cookie` line — is refused with a 400 once that line outgrows the cluster ingress
+  // controller's request-header buffer (ingress-nginx's `large-client-header-buffers`).
   advanced: { defaultCookieAttributes: { path: basePath || "/" } },
 
   // A browser signed in before the cookies were scoped still holds them at the host root, where

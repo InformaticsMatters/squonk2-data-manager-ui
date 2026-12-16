@@ -460,7 +460,7 @@ const runFacts = ({
   content,
   definitionUnavailability,
   freshness = "current",
-  subscription = { accountsForInstances: true, atLimit: false },
+  subscription = { atLimit: false },
   username = editor,
 }: Partial<ProjectRunFacts> & { username?: string } = {}): ProjectRunFacts => ({
   caller: { username },
@@ -503,27 +503,15 @@ test("a definition the Data Manager disabled cannot be run, whatever authority i
 test("a catalogue that could not be refreshed cannot be launched from", () => {
   expect(evaluateRunLaunchCapability(runFacts({ content: "stale" }))).toEqual({
     status: "disabled",
-    reason: "This definition could not be refreshed, so running it cannot be established as safe.",
+    reason:
+      "This job or workflow couldn't be refreshed, so it can't be run right now. Try again later.",
   });
 });
 
-test("a coin limit and a subscription without instance accounting each explain themselves", () => {
-  expect(
-    evaluateRunLaunchCapability(
-      runFacts({ subscription: { accountsForInstances: true, atLimit: true } }),
-    ),
-  ).toEqual({
+test("a coin limit explains itself", () => {
+  expect(evaluateRunLaunchCapability(runFacts({ subscription: { atLimit: true } }))).toEqual({
     status: "disabled",
     reason: "This project's subscription is at its coin limit, so work cannot be run.",
-  });
-  expect(
-    evaluateRunLaunchCapability(
-      runFacts({ subscription: { accountsForInstances: false, atLimit: false } }),
-    ),
-  ).toEqual({
-    status: "disabled",
-    reason:
-      "This project's subscription does not account for instances, so running work cannot be established as safe.",
   });
 });
 
@@ -552,7 +540,7 @@ test("the section resolves one definition's capabilities from the project facts 
     launch: {
       status: "disabled",
       reason:
-        "This definition could not be refreshed, so running it cannot be established as safe.",
+        "This job or workflow couldn't be refreshed, so it can't be run right now. Try again later.",
     },
   });
 });

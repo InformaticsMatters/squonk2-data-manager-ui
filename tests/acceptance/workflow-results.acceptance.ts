@@ -162,7 +162,7 @@ test("each lifecycle a workflow can reach is told apart, and none of them is ass
   await expect(page.getByRole("button", { name: "Stop", exact: true })).toBeDisabled();
   await expect(
     page.getByText(
-      "This workflow's progress could not be established, so stopping or deleting it cannot be established as safe.",
+      "This workflow's status couldn't be loaded, so it can't be stopped or deleted right now. Try again later.",
     ),
   ).toBeVisible();
 
@@ -237,7 +237,7 @@ test("a running workflow whose progress cannot be read is not reported as finish
   await expect(page.getByRole("button", { name: "Stop", exact: true })).toBeDisabled();
   await expect(
     page.getByText(
-      "This result could not be refreshed, so changing it cannot be established as safe.",
+      "This result couldn't be refreshed, so it can't be changed right now. Try again later.",
     ),
   ).toBeVisible();
   await expect(page).toHaveURL(`${acceptanceUrls.app}${workflowDetail}`);

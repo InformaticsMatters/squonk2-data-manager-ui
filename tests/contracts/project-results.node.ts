@@ -276,7 +276,7 @@ const resultFacts = (
     owningProjectId: projectId,
     project: project(),
     routeProjectId: projectId,
-    subscription: { accountsForInstances: true, atLimit: false },
+    subscription: { atLimit: false },
     ...rest,
   };
 };
@@ -320,7 +320,8 @@ test("stale result content disables every change and says why", () => {
   for (const evaluate of resultCapabilities) {
     expect(evaluate(stale)).toEqual({
       status: "disabled",
-      reason: "This result could not be refreshed, so changing it cannot be established as safe.",
+      reason:
+        "This result couldn't be refreshed, so it can't be changed right now. Try again later.",
     });
   }
   // A confirmed lack of authority remains the more useful explanation.
@@ -361,7 +362,7 @@ test("a project viewer is told what each unavailable result action requires", ()
 });
 
 test("a coin limit stops new work without withholding cleanup of work already run", () => {
-  const atLimit = resultFacts({ subscription: { accountsForInstances: true, atLimit: true } });
+  const atLimit = resultFacts({ subscription: { atLimit: true } });
 
   expect(evaluateResultRerunCapability(atLimit)).toEqual({
     status: "disabled",
@@ -378,17 +379,6 @@ test("unconfirmed caller facts leave ordinary result actions available with thei
     status: "enabled",
     reason:
       "You must be a project editor or administrator to stop or delete instances in this project. Your permission will be confirmed when you use this action.",
-  });
-  // Spending that cannot be established as safe is still explained rather than offered.
-  expect(
-    evaluateResultRerunCapability({
-      ...unresolved,
-      subscription: { accountsForInstances: false, atLimit: false },
-    }),
-  ).toEqual({
-    status: "disabled",
-    reason:
-      "This project's subscription does not account for instances, so running work cannot be established as safe.",
   });
 });
 
@@ -485,7 +475,7 @@ test("every displayed result is offered the capabilities its own owning project 
     caller: { username: editor },
     freshness: "current",
     project: project(),
-    subscription: { accountsForInstances: true, atLimit: false },
+    subscription: { atLimit: false },
   } as Parameters<typeof resolveResultCapabilities>[0];
 
   const owned = resolveResultCapabilities(facts, {
@@ -514,7 +504,7 @@ test("every displayed result is offered the capabilities its own owning project 
   });
   expect(stale.termination).toEqual({
     status: "disabled",
-    reason: "This result could not be refreshed, so changing it cannot be established as safe.",
+    reason: "This result couldn't be refreshed, so it can't be changed right now. Try again later.",
   });
 });
 

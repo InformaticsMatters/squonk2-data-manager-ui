@@ -262,7 +262,7 @@ const taskFacts = (
     project: project(),
     routeProjectId: projectId,
     settlement: "settled",
-    subscription: { accountsForInstances: true, atLimit: false },
+    subscription: { atLimit: false },
     ...rest,
   };
 };
@@ -279,7 +279,7 @@ test("deleting a task is withheld until the task itself accounts for being done"
   expect(evaluateResultTaskDeletionCapability(taskFacts({ settlement: "unestablished" }))).toEqual({
     status: "disabled",
     reason:
-      "This task's progress could not be established, so deleting it cannot be established as safe.",
+      "This task's status couldn't be loaded, so it can't be deleted right now. Try again later.",
   });
 
   // Project facts still decide first: authority and ownership are more useful explanations than
@@ -305,7 +305,7 @@ test("the task a caller is looking at is what decides its own delete action", ()
     caller: { username: editor },
     freshness: "current",
     project: project(),
-    subscription: { accountsForInstances: true, atLimit: false },
+    subscription: { atLimit: false },
   } as Parameters<typeof resolveResultCapabilities>[0];
   const capabilities = (taskSettlement?: "pending" | "settled" | "unestablished") =>
     resolveResultCapabilities(facts, {

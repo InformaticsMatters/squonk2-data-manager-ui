@@ -77,7 +77,8 @@ Triage uses the five canonical engineering-skill labels. See `docs/agents/triage
 
 ### Domain docs
 
-Domain documentation uses a single-context layout. See `docs/agents/domain.md`.
+Read `CONTEXT.md` before explaining or changing domain behaviour (projects, subscriptions,
+capabilities, refusals). Layout: `docs/agents/domain.md`.
 
 ### Playwright CLI
 

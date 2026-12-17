@@ -1,3 +1,25 @@
+# [7.6.0](https://github.com/InformaticsMatters/squonk2-data-manager-ui/compare/7.5.0...7.6.0) (2026-12-16)
+
+
+### Bug Fixes
+
+* **auth:** keep the base path when a sign-in fails ([32876e0](https://github.com/InformaticsMatters/squonk2-data-manager-ui/commit/32876e07f4754f93cf064d0b80849cb5bd02aa70))
+* **auth:** stay signed in when a token request fails transiently ([2fe43cf](https://github.com/InformaticsMatters/squonk2-data-manager-ui/commit/2fe43cf128e77acae9544b9bf1b173f3c891a412))
+* **data-table:** wrap long unbroken values within their column ([c8505fb](https://github.com/InformaticsMatters/squonk2-data-manager-ui/commit/c8505fb5b75a36125f8bd458bbc2d8244685cf56))
+* **deps:** update @squonk/mui-theme to 6.1.2 ([c05e83a](https://github.com/InformaticsMatters/squonk2-data-manager-ui/commit/c05e83a81453d82bb6108d97ebbdaf0297ed8499)), closes [#2247](https://github.com/InformaticsMatters/squonk2-data-manager-ui/issues/2247) [#2248](https://github.com/InformaticsMatters/squonk2-data-manager-ui/issues/2248) [#2249](https://github.com/InformaticsMatters/squonk2-data-manager-ui/issues/2249) [#2250](https://github.com/InformaticsMatters/squonk2-data-manager-ui/issues/2250)
+* **fonts:** keep Open Sans preloaded to prevent Home layout shift ([49dc657](https://github.com/InformaticsMatters/squonk2-data-manager-ui/commit/49dc6575e8d1c5205701380e9042bdfff30a2d5d))
+* **theme:** set the colour scheme class before first paint ([1cc930e](https://github.com/InformaticsMatters/squonk2-data-manager-ui/commit/1cc930e8ff50d335c5cc0b4b734d464541d926d1)), closes [#2246](https://github.com/InformaticsMatters/squonk2-data-manager-ui/issues/2246)
+
+
+### Features
+
+* show the project icon in the processing charge event link ([dea6058](https://github.com/InformaticsMatters/squonk2-data-manager-ui/commit/dea60583117fed8276434ef5973af1e505e4f62d))
+
+
+### Performance Improvements
+
+* reduce over-the-wire bundle, font, and API transfer ([ea1c4c7](https://github.com/InformaticsMatters/squonk2-data-manager-ui/commit/ea1c4c72fc4e73257f542994499d55760461e950))
+
 # [7.6.0-dev.6](https://github.com/InformaticsMatters/squonk2-data-manager-ui/compare/7.6.0-dev.5...7.6.0-dev.6) (2026-12-16)
 
 

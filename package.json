@@ -82,7 +82,7 @@
     "better-auth": "1.7.29",
     "dayjs": "1.11.23",
     "filesize": "11.0.35",
-    "immer": "11.2.14",
+    "immer": "11.2.15",
     "jotai": "3.1.0",
     "jwt-decode": "4.0.0",
     "ketcher-core": "3.12.0",

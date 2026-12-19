@@ -285,8 +285,8 @@ importers:
         specifier: 1.11.23
         version: 1.11.23
       filesize:
-        specifier: 11.0.35
-        version: 11.0.35
+        specifier: 11.0.37
+        version: 11.0.37
       immer:
         specifier: 11.2.14
         version: 11.2.14
@@ -4223,8 +4223,8 @@ packages:
     resolution: {integrity: sha512-d15nlW+KKq82TlItRvCHtJ8NXCX0nwz2SEUR1MOT8W50c5q2se551ZFdhITFrWohl/5wbRPfMMF9jq4Oj1xRGQ==}
     engines: {node: '>= 22'}
 
-  filesize@11.0.35:
-    resolution: {integrity: sha512-nYIrQN/m4a0VYYoUeENvFf8mCDaB9PNbKETinw4DRdBcX5yB2nY3YtFz9iMfg/YDQWyYPOn/THVtsqLN/IH0Ag==}
+  filesize@11.0.37:
+    resolution: {integrity: sha512-LlPL6iV6cl6E238oBqem5CDB93K/aG+uGEbDnlxzWQxkyonJeZ2Dc+cwQh8WK0Pu4uok2PjWaPlMinh/CQjmUA==}
     engines: {node: '>= 10.8.0'}
 
   fill-range@7.1.1:
@@ -11048,7 +11048,7 @@ snapshots:
 
   file-selector@5.0.3: {}
 
-  filesize@11.0.35: {}
+  filesize@11.0.37: {}
 
   fill-range@7.1.1:
     dependencies:

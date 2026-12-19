@@ -1,4 +1,4 @@
-import { type ProductDmProjectTier, type ProductDmStorage } from "@/api/account-server";
+import { type ProductDmProjectTier } from "@/api/account-server";
 
 import { formatTierString } from "../utils/app/products";
 import { type ProjectSubscriptionState } from "./capabilities";
@@ -8,8 +8,7 @@ export type ProjectSubscriptionFacts = ProjectSubscriptionState & {
   allowance: number;
   billingDay: number;
   burnRate: number;
-  /** Absent for a subscription that accounts for no instances; storage products never do. */
-  instanceCoinsUsed: number | undefined;
+  instanceCoinsUsed: number;
   limit: number;
   prediction: number;
   productId: string;
@@ -21,30 +20,21 @@ export type ProjectSubscriptionFacts = ProjectSubscriptionState & {
   used: number;
 };
 
-/**
- * Describes the project's linked subscription from the generated product resource alone. The
- * project-tier and storage shapes are told apart by the fields the generated types declare, so no
- * presentation depends on a product name or an assumed type string.
- */
+/** Describes the project's linked project-tier subscription from the generated product alone. */
 export const describeProjectSubscription = (
-  product: ProductDmProjectTier | ProductDmStorage,
-): ProjectSubscriptionFacts => {
-  const instance = "instance" in product ? product.instance : undefined;
-
-  return {
-    accountsForInstances: instance !== undefined,
-    allowance: product.coins.allowance,
-    atLimit: product.coins.at_limit,
-    billingDay: product.coins.billing_day,
-    burnRate: product.coins.current_burn_rate,
-    instanceCoinsUsed: instance?.coins.used,
-    limit: product.coins.limit,
-    prediction: product.coins.billing_prediction,
-    productId: product.product.id,
-    remainingDays: product.coins.remaining_days,
-    storageCoinsUsed: product.storage.coins.used,
-    storageSize: product.storage.size.current,
-    tier: product.product.flavour ? formatTierString(product.product.flavour) : undefined,
-    used: product.coins.used,
-  };
-};
+  product: ProductDmProjectTier,
+): ProjectSubscriptionFacts => ({
+  allowance: product.coins.allowance,
+  atLimit: product.coins.at_limit,
+  billingDay: product.coins.billing_day,
+  burnRate: product.coins.current_burn_rate,
+  instanceCoinsUsed: product.instance.coins.used,
+  limit: product.coins.limit,
+  prediction: product.coins.billing_prediction,
+  productId: product.product.id,
+  remainingDays: product.coins.remaining_days,
+  storageCoinsUsed: product.storage.coins.used,
+  storageSize: product.storage.size.current,
+  tier: product.product.flavour ? formatTierString(product.product.flavour) : undefined,
+  used: product.coins.used,
+});

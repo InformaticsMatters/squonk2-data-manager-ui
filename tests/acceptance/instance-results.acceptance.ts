@@ -171,7 +171,7 @@ test("each lifecycle an instance can reach is told apart, and none of them is as
   await expect(page.getByRole("button", { name: "Terminate" })).toBeDisabled();
   await expect(
     page.getByText(
-      "This instance's progress could not be established, so stopping or deleting it cannot be established as safe.",
+      "This instance's status couldn't be loaded, so it can't be stopped or deleted right now. Try again later.",
     ),
   ).toBeVisible();
   // Archiving is reversible and protects the instance rather than changing it, so it is not
@@ -267,7 +267,7 @@ test("an instance whose progress cannot be read is not reported as finished", as
   await expect(
     page
       .getByText(
-        "This result could not be refreshed, so changing it cannot be established as safe.",
+        "This result couldn't be refreshed, so it can't be changed right now. Try again later.",
       )
       .first(),
   ).toBeVisible();

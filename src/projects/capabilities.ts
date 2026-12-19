@@ -5,6 +5,7 @@ import {
 } from "../application/capability";
 import { type ProjectFileContent } from "./fileFacts";
 import { type ResultInstanceSettlement } from "./instanceFacts";
+import { type ProjectAncestryRead } from "./projectAncestry";
 import { type ResultTaskSettlement } from "./taskFacts";
 import { type ResultWorkflowSettlement } from "./workflowFacts";
 
@@ -36,12 +37,8 @@ export type ProjectMembershipFacts = {
   observers: string[];
 };
 
-/**
- * The state of the project's linked subscription. `accountsForInstances` is false for a linked
- * subscription that declares no instance accounting, so work run in the project could not be
- * charged for; `atLimit` is its own coin state.
- */
-export type ProjectSubscriptionState = { accountsForInstances: boolean; atLimit: boolean };
+/** The coin state of the project's linked subscription, which is always project-tier. */
+export type ProjectSubscriptionState = { atLimit: boolean };
 
 export type ProjectCapabilityFacts = {
   caller: ProjectCaller;
@@ -54,6 +51,12 @@ export type ProjectCapabilityFacts = {
    * account for, so its absence is a fact in its own right rather than an unknown to guess at.
    */
   subscription?: ProjectSubscriptionState;
+  /**
+   * How the linked subscription read settled. Only consulted when `subscription` is absent, to tell
+   * a refusal (the caller simply has no access to it) from a read that failed and may succeed later.
+   * Absent is read as a refusal.
+   */
+  ancestry?: { kind: ProjectAncestryRead["kind"] };
 };
 
 /**
@@ -139,15 +142,23 @@ const evaluateAdministratorAction =
   };
 
 /**
- * What each kind of spend says when the project's linked subscription could not be read. The
- * project itself is still readable, so the wording names the subscription rather than the project,
- * and says the same thing wherever that spend is offered.
+ * What each kind of spend says when the project's linked subscription is missing. A refusal is the
+ * Account Server's ordinary answer to a caller outside the subscription's unit, so it states the
+ * access the caller lacks; a read that failed is an outage, so it says to try again.
  */
-const unreadableSubscriptionReasons = {
-  execution:
-    "This project's subscription is unavailable, so running work cannot be established as safe.",
-  files:
-    "This project's subscription is unavailable, so changing files cannot be established as safe.",
+const missingSubscriptionReasons = {
+  execution: {
+    failed:
+      "Work can't be run right now because this project's subscription couldn't be loaded. Try again later.",
+    refused:
+      "You can't run work in this project because you don't have access to its subscription.",
+  },
+  files: {
+    failed:
+      "Files can't be changed right now because this project's subscription couldn't be loaded. Try again later.",
+    refused:
+      "You can't change files in this project because you don't have access to its subscription.",
+  },
 };
 
 /**
@@ -160,39 +171,36 @@ const evaluateSpendingAction =
   ({
     limitReason,
     requirement,
-    unaccountableReason,
-    unreadableReason,
+    missingReasons,
   }: {
     limitReason: string;
     requirement: string;
-    /**
-     * Absent for an action every linked subscription accounts for. Present for an action that needs
-     * instance accounting, which only a project-tier subscription declares.
-     */
-    unaccountableReason?: string;
     /** What is withheld when the project's linked subscription could not be read at all. */
-    unreadableReason: string;
+    missingReasons: { failed: string; refused: string };
   }) =>
   (facts: ProjectCapabilityFacts): ProjectCapability => {
     const { subscription } = facts;
-    // A subscription that could not be read and one that cannot account for the action are the
-    // same kind of answer: the spend could not be established as safe, whatever authority the
-    // caller holds, so neither waits on the caller's own facts to be confirmed.
-    const unaccountable: ProjectCapability | undefined =
+    // A subscription that could not be read withholds the spend whatever authority the caller
+    // holds, so it does not wait on the caller's own facts to be confirmed.
+    const missing: ProjectCapability | undefined =
       subscription === undefined
-        ? { status: "disabled", reason: unreadableReason }
-        : unaccountableReason !== undefined && !subscription.accountsForInstances
-          ? { status: "disabled", reason: unaccountableReason }
-          : undefined;
+        ? {
+            status: "disabled",
+            reason:
+              facts.ancestry?.kind === "unreadable"
+                ? missingReasons.failed
+                : missingReasons.refused,
+          }
+        : undefined;
 
     if (!factsAreConfirmed(facts)) {
-      return unaccountable ?? unconfirmed(requirement);
+      return missing ?? unconfirmed(requirement);
     }
     if (!edits(facts)) {
       return { status: "disabled", reason: requirement };
     }
-    if (unaccountable) {
-      return unaccountable;
+    if (missing) {
+      return missing;
     }
     return subscription?.atLimit
       ? { status: "disabled", reason: limitReason }
@@ -252,7 +260,7 @@ export const evaluateProjectDeletionCapability = evaluateAdministratorAction(
 const evaluateFileSpend = evaluateSpendingAction({
   limitReason: "This project's subscription is at its coin limit, so files cannot be changed.",
   requirement: projectEditorRequirements.changeFiles,
-  unreadableReason: unreadableSubscriptionReasons.files,
+  missingReasons: missingSubscriptionReasons.files,
 });
 
 /**
@@ -264,11 +272,9 @@ export type ProjectFileFacts = ProjectCapabilityFacts & { content?: ProjectFileC
 
 const unsafeDirectoryReasons: Record<Exclude<ProjectFileContent, "current">, string> = {
   stale:
-    "This directory could not be refreshed, so changing its contents cannot be established as safe.",
-  unavailable:
-    "This directory is unavailable, so changing its contents cannot be established as safe.",
-  unestablished:
-    "This directory has not loaded yet, so changing its contents cannot be established as safe.",
+    "This directory couldn't be refreshed, so its contents can't be changed right now. Try again later.",
+  unavailable: "You don't have access to this directory, or it no longer exists.",
+  unestablished: "This directory is still loading.",
 };
 
 /**
@@ -296,7 +302,7 @@ export const evaluateProjectFileMutationCapability = (
 export type ProjectDatasetCreationFacts = ProjectFileFacts & { unitId?: string };
 
 const unknownUnitReason =
-  "This project's containing unit could not be established, so a dataset cannot be created from this file.";
+  "A dataset can't be created from this file because this project's unit couldn't be found.";
 
 /**
  * Creating a dataset from one file of the project in the URL. It is a change to the project's
@@ -317,9 +323,7 @@ export const evaluateProjectDatasetCreationCapability = (
 export const evaluateProjectExecutionCapability = evaluateSpendingAction({
   limitReason: "This project's subscription is at its coin limit, so work cannot be run.",
   requirement: projectEditorRequirements.runWork,
-  unaccountableReason:
-    "This project's subscription does not account for instances, so running work cannot be established as safe.",
-  unreadableReason: unreadableSubscriptionReasons.execution,
+  missingReasons: missingSubscriptionReasons.execution,
 });
 
 /**
@@ -335,7 +339,7 @@ export type ProjectRunFacts = ProjectCapabilityFacts & {
 };
 
 const staleDefinitionReason =
-  "This definition could not be refreshed, so running it cannot be established as safe.";
+  "This job or workflow couldn't be refreshed, so it can't be run right now. Try again later.";
 
 /**
  * Running one definition in the project in the URL. A confirmed lack of authority is the most
@@ -372,7 +376,7 @@ const foreignResultReason =
   "This result belongs to another project, so it cannot be changed from this project.";
 
 const staleResultReason =
-  "This result could not be refreshed, so changing it cannot be established as safe.";
+  "This result couldn't be refreshed, so it can't be changed right now. Try again later.";
 
 /**
  * Wraps one project action as a result action. A result the addressed project does not own is
@@ -409,7 +413,7 @@ export type ProjectResultInstanceFacts = ProjectResultFacts & {
 };
 
 const unestablishedInstanceReason =
-  "This instance's progress could not be established, so stopping or deleting it cannot be established as safe.";
+  "This instance's status couldn't be loaded, so it can't be stopped or deleted right now. Try again later.";
 
 /**
  * Stopping or deleting one instance of the project in the URL. Ownership and a confirmed lack of
@@ -445,7 +449,7 @@ export type ProjectResultTaskFacts = ProjectResultFacts & { settlement?: ResultT
 const unsettledTaskReasons: Record<Exclude<ResultTaskSettlement, "settled">, string> = {
   pending: "This task is still running, so it cannot be deleted until it is done.",
   unestablished:
-    "This task's progress could not be established, so deleting it cannot be established as safe.",
+    "This task's status couldn't be loaded, so it can't be deleted right now. Try again later.",
 };
 
 /**
@@ -482,7 +486,7 @@ export type ProjectResultWorkflowFacts = ProjectResultFacts & {
 };
 
 const unestablishedWorkflowReason =
-  "This workflow's progress could not be established, so stopping or deleting it cannot be established as safe.";
+  "This workflow's status couldn't be loaded, so it can't be stopped or deleted right now. Try again later.";
 
 /**
  * Stopping or deleting one workflow of the project in the URL. Ownership and a confirmed lack of
@@ -504,8 +508,6 @@ export const evaluateResultRerunCapability = evaluateResultAction(
   evaluateSpendingAction({
     limitReason: "This project's subscription is at its coin limit, so work cannot be run.",
     requirement: projectEditorRequirements.runWork,
-    unaccountableReason:
-      "This project's subscription does not account for instances, so running work cannot be established as safe.",
-    unreadableReason: unreadableSubscriptionReasons.execution,
+    missingReasons: missingSubscriptionReasons.execution,
   }),
 );

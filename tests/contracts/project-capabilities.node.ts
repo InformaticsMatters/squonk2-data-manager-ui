@@ -1,4 +1,4 @@
-import { type ProductDmProjectTier, type ProductDmStorage } from "@/api/account-server";
+import { type ProductDmProjectTier } from "@/api/account-server";
 import { type ProjectDetail } from "@/api/data-manager";
 
 import { expect, test } from "@playwright/test";
@@ -38,7 +38,6 @@ const project = (overrides: Partial<ProjectDetail> = {}) =>
   }) as ProjectCapabilityFacts["project"];
 
 type FactOptions = Partial<ProjectDetail> & {
-  accountsForInstances?: boolean;
   atLimit?: boolean;
   freshness?: "current" | "stale";
   /** Passing this as `false` is a project whose linked subscription could not be read at all. */
@@ -49,7 +48,6 @@ type FactOptions = Partial<ProjectDetail> & {
 
 const facts = (options: FactOptions = {}): ProjectCapabilityFacts => {
   const {
-    accountsForInstances = true,
     atLimit = false,
     freshness,
     hasSubscription = true,
@@ -61,7 +59,7 @@ const facts = (options: FactOptions = {}): ProjectCapabilityFacts => {
   return {
     caller,
     project: project(projectOverrides),
-    ...(hasSubscription ? { subscription: { accountsForInstances, atLimit } } : {}),
+    ...(hasSubscription ? { subscription: { atLimit } } : {}),
     ...(freshness ? { freshness } : {}),
   };
 };
@@ -72,18 +70,23 @@ const unconfirmed = (requirement: string) => ({
   status: "enabled",
 });
 
-const unreadableSubscriptionReasons = {
-  execution:
-    "This project's subscription is unavailable, so running work cannot be established as safe.",
-  files:
-    "This project's subscription is unavailable, so changing files cannot be established as safe.",
+const missingSubscriptionReasons = {
+  execution: {
+    failed:
+      "Work can't be run right now because this project's subscription couldn't be loaded. Try again later.",
+    refused:
+      "You can't run work in this project because you don't have access to its subscription.",
+  },
+  files: {
+    failed:
+      "Files can't be changed right now because this project's subscription couldn't be loaded. Try again later.",
+    refused:
+      "You can't change files in this project because you don't have access to its subscription.",
+  },
 };
 
 const unknownUnitReason =
-  "This project's containing unit could not be established, so a dataset cannot be created from this file.";
-
-const unaccountableExecutionReason =
-  "This project's subscription does not account for instances, so running work cannot be established as safe.";
+  "A dataset can't be created from this file because this project's unit couldn't be found.";
 
 const enabled = { status: "enabled" };
 
@@ -118,13 +121,13 @@ const editorActions = [
     evaluate: evaluateProjectFileMutationCapability,
     limitReason: "This project's subscription is at its coin limit, so files cannot be changed.",
     requirement: "You must be a project editor or administrator to change project files.",
-    unreadableReason: unreadableSubscriptionReasons.files,
+    missingReasons: missingSubscriptionReasons.files,
   },
   {
     evaluate: evaluateProjectExecutionCapability,
     limitReason: "This project's subscription is at its coin limit, so work cannot be run.",
     requirement: "You must be a project editor or administrator to run work in this project.",
-    unreadableReason: unreadableSubscriptionReasons.execution,
+    missingReasons: missingSubscriptionReasons.execution,
   },
 ] as const;
 
@@ -263,38 +266,6 @@ test.describe("Incomplete and stale project facts", () => {
       expect(capabilityReason(evaluate(facts({ username: undefined })))).toContain(requirement);
     }
   });
-
-  test("spending stays disabled with an explicit reason when safety cannot be established", () => {
-    // Only a project-tier subscription accounts for instances, so work run against any other
-    // linked subscription could not be charged for, whatever authority the caller holds.
-    const unaccountable = (options: FactOptions) =>
-      evaluateProjectExecutionCapability(facts({ accountsForInstances: false, ...options }));
-    expect(unaccountable({ username: administrator })).toEqual(
-      disabled(unaccountableExecutionReason),
-    );
-    expect(unaccountable({ username: editor })).toEqual(disabled(unaccountableExecutionReason));
-    // It outranks the optimistic stale fallback, so incomplete facts still explain the safety.
-    expect(unaccountable({ freshness: "stale", username: administrator })).toEqual(
-      disabled(unaccountableExecutionReason),
-    );
-    expect(unaccountable({ username: undefined })).toEqual(disabled(unaccountableExecutionReason));
-    // A confirmed lack of authority stays the more useful explanation, exactly as at the coin limit.
-    expect(unaccountable({ username: observer })).toEqual(
-      disabled("You must be a project editor or administrator to run work in this project."),
-    );
-
-    // Every linked subscription accounts for storage, and administration never spends coins.
-    expect(
-      evaluateProjectFileMutationCapability(
-        facts({ accountsForInstances: false, username: administrator }),
-      ),
-    ).toEqual(enabled);
-    for (const { evaluate } of administratorActions) {
-      expect(evaluate(facts({ accountsForInstances: false, username: administrator }))).toEqual(
-        enabled,
-      );
-    }
-  });
 });
 
 /** One result of the project in the URL, so a result action reads nothing about another project. */
@@ -312,7 +283,8 @@ const datasetFacts = ({ unitId, ...options }: FactOptions & { unitId?: string })
 
 test.describe("A project whose linked subscription could not be read", () => {
   test("withholds every spend with the same reason, whatever authority the caller holds", () => {
-    for (const { evaluate, unreadableReason } of editorActions) {
+    for (const { evaluate, missingReasons } of editorActions) {
+      const unreadableReason = missingReasons.refused;
       expect(evaluate(facts({ hasSubscription: false, username: administrator }))).toEqual(
         disabled(unreadableReason),
       );
@@ -333,6 +305,18 @@ test.describe("A project whose linked subscription could not be read", () => {
     }
   });
 
+  test("says the caller lacks access when the read was refused, and to retry when it failed", () => {
+    for (const { evaluate, missingReasons } of editorActions) {
+      const base = { hasSubscription: false, username: editor } as const;
+      expect(evaluate({ ...facts(base), ancestry: { kind: "unavailable" } })).toEqual(
+        disabled(missingReasons.refused),
+      );
+      expect(evaluate({ ...facts(base), ancestry: { kind: "unreadable" } })).toEqual(
+        disabled(missingReasons.failed),
+      );
+    }
+  });
+
   test("leaves every ordinary administration of the project itself available", () => {
     for (const { evaluate } of administratorActions) {
       expect(evaluate(facts({ hasSubscription: false, username: administrator }))).toEqual(enabled);
@@ -345,7 +329,7 @@ test.describe("A project whose linked subscription could not be read", () => {
 
   test("keeps rerunning one of its results withheld for the same reason", () => {
     expect(evaluateResultRerunCapability(ownResultFacts({ hasSubscription: false }))).toEqual(
-      disabled(unreadableSubscriptionReasons.execution),
+      disabled(missingSubscriptionReasons.execution.refused),
     );
   });
 });
@@ -366,7 +350,7 @@ test.describe("Creating a dataset from a project file", () => {
       evaluateProjectDatasetCreationCapability(
         datasetFacts({ hasSubscription: false, unitId: "unit-one", username: administrator }),
       ),
-    ).toEqual(disabled(unreadableSubscriptionReasons.files));
+    ).toEqual(disabled(missingSubscriptionReasons.files.refused));
   });
 
   test("is withheld where no unit could be named for the project", () => {
@@ -423,7 +407,6 @@ test.describe("Project subscription facts", () => {
     } as ProductDmProjectTier;
 
     expect(describeProjectSubscription(product)).toEqual({
-      accountsForInstances: true,
       allowance: 100,
       atLimit: false,
       billingDay: 1,
@@ -436,36 +419,6 @@ test.describe("Project subscription facts", () => {
       storageCoinsUsed: 5,
       storageSize: "1 GB",
       tier: "Bronze",
-      used: 25,
-    });
-  });
-
-  test("a storage subscription keeps its billing facts without inventing a tier or instances", () => {
-    const product = {
-      claimable: false,
-      coins: { ...coins, at_limit: true },
-      product: {
-        created: "2026-01-02T03:04:05Z",
-        id: productId,
-        type: "DATA_MANAGER_STORAGE_SUBSCRIPTION",
-      },
-      storage,
-    } as ProductDmStorage;
-
-    expect(describeProjectSubscription(product)).toEqual({
-      accountsForInstances: false,
-      allowance: 100,
-      atLimit: true,
-      billingDay: 1,
-      burnRate: 3,
-      instanceCoinsUsed: undefined,
-      limit: 200,
-      prediction: 12,
-      productId,
-      remainingDays: 30,
-      storageCoinsUsed: 5,
-      storageSize: "1 GB",
-      tier: undefined,
       used: 25,
     });
   });

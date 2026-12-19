@@ -531,7 +531,7 @@ test("only the collection that could not be refreshed is marked stale and locked
   await expect(
     page
       .getByText(
-        "This result could not be refreshed, so changing it cannot be established as safe.",
+        "This result couldn't be refreshed, so it can't be changed right now. Try again later.",
       )
       .first(),
   ).toBeVisible();

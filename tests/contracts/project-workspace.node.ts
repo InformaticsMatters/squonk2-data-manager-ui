@@ -227,6 +227,7 @@ test("project ancestry comes from the linked generated Product response", () => 
   const response = {
     product: {
       claim: { id: "project-one", name: "Shared Project" },
+      instance: { coins: { used: 0 } },
       organisation: { id: "organisation-one", name: "Current Organisation" },
       product: { id: "product-one" },
       unit: { id: "unit-one", name: "Discovery" },
@@ -244,6 +245,17 @@ test("project ancestry comes from the linked generated Product response", () => 
       response,
     ),
   ).toThrow("does not match its linked product ancestry");
+  // A project is only ever linked to a project-tier subscription, so a storage one is a broken link.
+  const storage = {
+    product: {
+      organisation: response.product.organisation,
+      product: response.product.product,
+      unit: response.product.unit,
+    },
+  } as ProductUnitGetResponse;
+  expect(() => resolveProjectAncestry(requireLinkedProject(project()), storage)).toThrow(
+    "does not match its linked product ancestry",
+  );
   expect(() => requireLinkedProject(project({ product_id: undefined }))).toThrow(
     "does not identify a linked product",
   );
@@ -256,6 +268,7 @@ test.describe("what one product read establishes about a project", () => {
   const response = {
     product: {
       claim: { id: "project-one", name: "Shared Project" },
+      instance: { coins: { used: 0 } },
       organisation: { id: "organisation-one", name: "Current Organisation" },
       product: { id: "product-one" },
       unit: { id: "unit-one", name: "Discovery" },

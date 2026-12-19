@@ -17,7 +17,9 @@ messages, use the term defined here rather than a synonym.
 - **Project** — a Data Manager project: files, executions, membership, and a linked subscription.
   Every project a screen displays is the one in the URL.
 - **Subscription** — the user-facing name for an Account Server **product**. "Product ID" is
-  retained in technical details and route contracts; everywhere else, say subscription.
+  retained in technical details and route contracts; everywhere else, say subscription. Two kinds,
+  never interchangeable: a **project subscription** (project-tier) pays for exactly one project; a
+  **dataset subscription** (storage) pays for datasets and never relates to a project.
 - **Dataset** and **version** — a dataset is caller-accessible globally; a version is the thing
   actually displayed, and a dataset-only URL canonicalises to its resolved current version.
 - **Onboarding** — the offer the Projects index makes to a caller with no project of their own and

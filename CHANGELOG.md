@@ -1,3 +1,27 @@
+# [7.7.0](https://github.com/InformaticsMatters/squonk2-data-manager-ui/compare/7.6.0...7.7.0) (2026-12-19)
+
+
+### Bug Fixes
+
+* **auth:** keep the base path when a sign-in fails ([8525868](https://github.com/InformaticsMatters/squonk2-data-manager-ui/commit/8525868a649e3aa1ce3ef31279d2440c19a5e32e))
+* **auth:** stay signed in when a token request fails transiently ([29d5e8d](https://github.com/InformaticsMatters/squonk2-data-manager-ui/commit/29d5e8dc8f33eba43f4825e15c84595d770856fb))
+* **deps:** update @squonk/mui-theme to 6.1.2 ([319a7b7](https://github.com/InformaticsMatters/squonk2-data-manager-ui/commit/319a7b7ef7b00795a475757423a3469fc8211b9a)), closes [#2247](https://github.com/InformaticsMatters/squonk2-data-manager-ui/issues/2247) [#2248](https://github.com/InformaticsMatters/squonk2-data-manager-ui/issues/2248) [#2249](https://github.com/InformaticsMatters/squonk2-data-manager-ui/issues/2249) [#2250](https://github.com/InformaticsMatters/squonk2-data-manager-ui/issues/2250)
+* **fonts:** keep Open Sans preloaded to prevent Home layout shift ([5b5ceb3](https://github.com/InformaticsMatters/squonk2-data-manager-ui/commit/5b5ceb38262af7e8238c18d208d83d6038115079))
+* **projects:** settle a failed project read in place rather than throwing it ([835d521](https://github.com/InformaticsMatters/squonk2-data-manager-ui/commit/835d521b8291034a01ff3d27b833a66b19b84638))
+* **projects:** tell a refused subscription apart from one that failed to load ([08cca61](https://github.com/InformaticsMatters/squonk2-data-manager-ui/commit/08cca61211416c4636600b495992ab480e409d6a))
+* say plainly why a change is withheld after a read could not be trusted ([7da397f](https://github.com/InformaticsMatters/squonk2-data-manager-ui/commit/7da397f05046e9f468cc9ce7d28a23219e11cba5))
+* **theme:** set the colour scheme class before first paint ([f186f9a](https://github.com/InformaticsMatters/squonk2-data-manager-ui/commit/f186f9a3dc9e69f11f1378f356a85499600de3cf)), closes [#2246](https://github.com/InformaticsMatters/squonk2-data-manager-ui/issues/2246)
+
+
+### Features
+
+* show the project icon in the processing charge event link ([be42ac9](https://github.com/InformaticsMatters/squonk2-data-manager-ui/commit/be42ac91445053791eee2df4ca48b66998a14704))
+
+
+### Performance Improvements
+
+* reduce over-the-wire bundle, font, and API transfer ([bc72236](https://github.com/InformaticsMatters/squonk2-data-manager-ui/commit/bc722366e9744d739a07bbb21483a3a944a7749e))
+
 # [7.7.0-dev.1](https://github.com/InformaticsMatters/squonk2-data-manager-ui/compare/7.6.0...7.7.0-dev.1) (2026-12-17)
 
 

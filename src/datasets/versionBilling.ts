@@ -97,7 +97,7 @@ const unnamedAncestry: Record<DatasetBillingReadState, InheritedBillingUnit> = {
   current: {
     kind: "unresolved",
     reason:
-      "This dataset's billing unit could not be established, so a new version cannot be uploaded.",
+      "A new version can't be uploaded because this dataset's billing unit couldn't be found.",
   },
   stale: { kind: "pending" },
   unavailable: {

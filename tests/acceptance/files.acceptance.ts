@@ -172,9 +172,7 @@ test("a path the project does not hold is a Files-local outcome", async ({ page 
 
   // Nothing is known about what this directory holds, so nothing can be changed in it either.
   await expect(
-    page.getByText(
-      "This directory is unavailable, so changing its contents cannot be established as safe.",
-    ),
+    page.getByText("You don't have access to this directory, or it no longer exists."),
   ).toBeVisible();
   await expect(page.getByRole("button", { name: "Upload unmanaged file" })).toBeDisabled();
   await expect(page.getByRole("button", { name: "Create directory" })).toBeDisabled();
@@ -389,7 +387,7 @@ test("a listing that cannot be refreshed is marked stale, locked, and retryable"
   await expect(page.getByRole("button", { exact: true, name: "notes.txt" })).toBeVisible();
   await expect(
     page.getByText(
-      "This directory could not be refreshed, so changing its contents cannot be established as safe.",
+      "This directory couldn't be refreshed, so its contents can't be changed right now. Try again later.",
     ),
   ).toBeVisible();
   await expect(

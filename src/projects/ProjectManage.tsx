@@ -322,16 +322,14 @@ const SubscriptionCard = ({
               value={subscription.storageSize}
             />
           </Grid>
-          {subscription.instanceCoinsUsed === undefined ? null : (
-            <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
-              <UsageTile
-                caption="coins"
-                icon={<ProcessingIcon fontSize="small" />}
-                label="Instance spend"
-                value={formatCoins(subscription.instanceCoinsUsed)}
-              />
-            </Grid>
-          )}
+          <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
+            <UsageTile
+              caption="coins"
+              icon={<ProcessingIcon fontSize="small" />}
+              label="Instance spend"
+              value={formatCoins(subscription.instanceCoinsUsed)}
+            />
+          </Grid>
         </Grid>
 
         {subscriptionId ? (

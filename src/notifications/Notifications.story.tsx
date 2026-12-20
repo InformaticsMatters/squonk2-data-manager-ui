@@ -16,6 +16,7 @@ export const BothRegions = () => {
   return (
     <AppScaffold>
       <Button onClick={() => feedback.success(`Feedback ${next()}`)}>Give feedback</Button>
+      <Button onClick={() => feedback.error(`Failure ${next()}`)}>Report failure</Button>
       <Button onClick={() => eventNotices.event(`Event ${next()}`)}>Announce event</Button>
       <Notifications />
     </AppScaffold>

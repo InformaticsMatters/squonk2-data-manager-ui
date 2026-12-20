@@ -9,7 +9,7 @@ import { useAtom, useAtomValue } from "jotai";
 
 import { useASAuthorizationStatus } from "../../hooks/useIsAuthorized";
 import { eventNotices } from "../../notifications";
-import { getMessageFromEvent } from "../../protobuf/protobuf";
+import { getMessageFromEvent, processingType } from "../../protobuf/protobuf";
 import {
   eventStreamEnabledAtom,
   eventStreamSidebarOpenAtom,
@@ -121,7 +121,10 @@ export const EventStream = () => {
         const isDocked = isSidebarOpen;
 
         if (!isDocked) {
-          eventNotices.event(<EventMessage message={message} />);
+          // A processing charge links to the project it was charged to.
+          eventNotices.event(<EventMessage message={message} />, {
+            hasAction: message.type === processingType,
+          });
         }
         incrementCount();
       }

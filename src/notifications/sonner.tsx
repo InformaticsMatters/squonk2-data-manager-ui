@@ -25,7 +25,7 @@ const WIDTH = "400px";
 
 export const showNotice = (region: Region, { content, duration, id, severity }: Notice) =>
   toast.custom(
-    () => (
+    (toastId) => (
       <Alert
         severity={severity}
         sx={{
@@ -35,6 +35,7 @@ export const showNotice = (region: Region, { content, duration, id, severity }: 
           maxWidth: "calc(100vw - 32px)",
         }}
         variant="outlined"
+        onClose={() => toast.dismiss(toastId)}
       >
         {content}
       </Alert>

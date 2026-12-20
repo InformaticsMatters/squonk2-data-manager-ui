@@ -3,6 +3,7 @@ import useWebSocket from "react-use-websocket";
 
 import { useCreateEventStream, useGetEventStream } from "@/api/account-server/event-stream";
 
+import { useMediaQuery, useTheme } from "@mui/material";
 import dayjs from "dayjs";
 import utc from "dayjs/plugin/utc";
 import { useAtom, useAtomValue } from "jotai";
@@ -91,7 +92,10 @@ export const EventStream = () => {
   // The address of a stream this component has just created, held only until the read below reports
   // the same stream for itself.
   const [createdLocation, setCreatedLocation] = useState<string | null>(null);
+  // The sidebar is drawn only from the `md` breakpoint up, so below it an open sidebar shows nothing.
   const isSidebarOpen = useAtomValue(eventStreamSidebarOpenAtom);
+  const isDesktop = useMediaQuery(useTheme().breakpoints.up("md"));
+  const isSidebarVisible = isSidebarOpen && isDesktop;
   const { incrementCount } = useUnreadEventCount();
   const asRole = useASAuthorizationStatus();
   const { addEvent, isEventNewerThanSession, initializeSession } = useEventStream();
@@ -118,9 +122,8 @@ export const EventStream = () => {
         addEvent(message) && // Only show toast for events newer than session start
         isEventNewerThanSession(message)
       ) {
-        const isDocked = isSidebarOpen;
-
-        if (!isDocked) {
+        // The sidebar already shows every event it is open on.
+        if (!isSidebarVisible) {
           // A processing charge links to the project it was charged to.
           eventNotices.event(<EventMessage message={message} />, {
             hasAction: message.type === processingType,
@@ -129,7 +132,7 @@ export const EventStream = () => {
         incrementCount();
       }
     },
-    [incrementCount, addEvent, isEventNewerThanSession, isSidebarOpen],
+    [incrementCount, addEvent, isEventNewerThanSession, isSidebarVisible],
   );
 
   // What has been said about the connection so far, and whether the socket now closing is one this

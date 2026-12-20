@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import useWebSocket from "react-use-websocket";
 
 import { useCreateEventStream, useGetEventStream } from "@/api/account-server/event-stream";
@@ -18,7 +18,12 @@ import {
 } from "../../state/eventStream";
 import { useUnreadEventCount } from "../../state/notifications";
 import { EventMessage } from "../eventMessages/EventMessage";
-import { describeCloseCode, eventStreamCloseMessage } from "./closeReasons";
+import { describeCloseCode } from "./closeReasons";
+import {
+  type ConnectionHappening,
+  type ConnectionState,
+  reportConnection,
+} from "./connectionNotices";
 import { useIsEventStreamInstalled } from "./useIsEventStreamInstalled";
 
 dayjs.extend(utc);
@@ -124,16 +129,39 @@ export const EventStream = () => {
     [incrementCount, addEvent, isEventNewerThanSession, isSidebarOpen],
   );
 
+  // What has been said about the connection so far, and whether the socket now closing is one this
+  // component let go of. Neither is rendered; both only decide what the next notice says.
+  const connection = useRef<ConnectionState>({ lost: false });
+  const closingOnPurpose = useRef(false);
+
+  const report = useCallback((happening: ConnectionHappening) => {
+    const { notice, state } = reportConnection(connection.current, happening);
+    connection.current = state;
+    if (notice) {
+      eventNotices.connection(notice.severity, notice.message);
+    }
+  }, []);
+
   const handleWebSocketOpen = useCallback(() => {
     logWebSocketOpen();
-    eventNotices.connection("success", "Connected to event stream");
-  }, []);
+    closingOnPurpose.current = false;
+    report({ kind: "opened" });
+  }, [report]);
 
-  const handleWebSocketClose = useCallback((event: CloseEvent) => {
-    logWebSocketClose(event);
+  const handleWebSocketClose = useCallback(
+    (event: CloseEvent) => {
+      logWebSocketClose(event);
+      report({
+        kind: "closed",
+        code: event.code,
+        deliberate: closingOnPurpose.current,
+        wasClean: event.wasClean,
+      });
+    },
+    [report],
+  );
 
-    eventNotices.connection(event.wasClean ? "info" : "warning", eventStreamCloseMessage(event));
-  }, []);
+  const handleReconnectStop = useCallback(() => report({ kind: "gave-up" }), [report]);
 
   const handleWebSocketError = useCallback((error: Event) => {
     logWebSocketError(error);
@@ -146,11 +174,21 @@ export const EventStream = () => {
   // Build WebSocket URL
   const wsUrl = eventStreamEnabled && asRole && location ? buildWebSocketUrl(location) : null;
 
+  // The socket for an address is closed by this component whenever the address changes or the
+  // component goes, and that close arrives after this cleanup has run.
+  useEffect(
+    () => () => {
+      closingOnPurpose.current = true;
+    },
+    [wsUrl],
+  );
+
   const { readyState } = useWebSocket(wsUrl, {
     onOpen: handleWebSocketOpen,
     onClose: handleWebSocketClose,
     onError: handleWebSocketError,
     onMessage: handleWebSocketMessage,
+    onReconnectStop: handleReconnectStop,
     retryOnError: true,
     reconnectAttempts: 5,
     reconnectInterval: 3000,

@@ -51,26 +51,19 @@ const describedCloseCodes: Partial<Record<number, string>> = closeCodeDescriptio
 export const describeCloseCode = (code: number): string | null => describedCloseCodes[code] ?? null;
 
 /**
- * The whole sentence a closed event stream is reported with.
+ * The whole sentence a stream the server closed cleanly is reported with. A clean close is never
+ * retried, so nothing follows it to announce.
  *
  * The close carries a reason the client already holds words for, so it states that reason rather
  * than only the fact of the disconnection; a code the table does not cover leaves the generic
- * sentence standing alone, which is the one case where there is nothing more to say. What happens
- * next is the client's own to state, so it comes last and only where a reconnection follows.
+ * sentence standing alone, which is the one case where there is nothing more to say.
  */
-export const eventStreamCloseMessage = ({
-  code,
-  wasClean,
-}: Pick<CloseEvent, "code" | "wasClean">): string => {
+export const eventStreamCloseMessage = ({ code }: Pick<CloseEvent, "code">): string => {
   // A normal closure has nothing to add: it says the stream ended, which the sentence in front of
   // it has just said. Every other code says something that sentence does not carry.
   const description = code === WebSocketCloseCode.NORMAL ? null : describeCloseCode(code);
 
-  return [
-    wasClean ? "Disconnected from event stream." : "Event stream disconnected unexpectedly.",
-    description === null ? null : `${description}.`,
-    wasClean ? null : "Attempting to reconnect...",
-  ]
-    .filter((sentence) => sentence !== null)
-    .join(" ");
+  return description === null
+    ? "Disconnected from event stream."
+    : `Disconnected from event stream. ${description}.`;
 };

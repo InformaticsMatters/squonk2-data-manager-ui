@@ -43,9 +43,17 @@ export const eventNotices = {
   /** An event the stream delivered. The sidebar keeps it after the notice has gone. */
   event: (content: ReactNode) =>
     showNotice("event-notices", { content, duration: EVENT_DURATION_MS, severity: "info" }),
-  /** The state of the stream's own connection. */
+  /**
+   * The state of the stream's own connection. There is only ever one: each replaces the last, so
+   * "reconnected" takes the place of the warning it answers.
+   */
   connection: (severity: AlertColor, content: ReactNode) =>
-    showNotice("event-notices", { content, duration: CONNECTION_DURATION_MS, severity }),
+    showNotice("event-notices", {
+      content,
+      duration: CONNECTION_DURATION_MS,
+      id: "event-stream-connection",
+      severity,
+    }),
 };
 
 export { NotificationRegions as Notifications } from "./sonner";

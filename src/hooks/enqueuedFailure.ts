@@ -22,7 +22,7 @@ const unknownFailureMessage = "An unknown error occurred. This has been reported
 const statedBy = (failure: unknown): string => getErrorMessage(failure) ?? noErrorInformation;
 
 /**
- * How a failure is presented to a person, for every shape one reaches the snackbar in.
+ * How a failure is presented to a person, for every shape one reaches feedback in.
  *
  * Axios rejections are what the generated hooks throw today; a string is a sentence the caller
  * wrote itself and needs nothing added to it. The Fetch runtime beside them does not throw on a

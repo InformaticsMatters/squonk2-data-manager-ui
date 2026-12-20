@@ -1,6 +1,6 @@
 import { Button } from "@mui/material";
 
-import { useEnqueueError } from "../../hooks/useEnqueueStackError";
+import { feedback } from "../../notifications";
 import { capabilityIsEnabled, type ProjectCapability } from "../../projects/capabilities";
 import {
   type ResultInstanceLifecycle,
@@ -42,7 +42,6 @@ export const TerminateInstance = ({
   onRemoved,
 }: TerminateInstanceProps) => {
   const commands = useResultCommands();
-  const { enqueueError, enqueueSnackbar } = useEnqueueError();
 
   const action = resultInstanceTerminationAction(lifecycle);
   // Only an instance that accounted for having finished is named as a result to delete. Anything
@@ -61,12 +60,10 @@ export const TerminateInstance = ({
       onDelete={async () => {
         try {
           await commands.terminateInstance(projectId, instanceId);
-          enqueueSnackbar(`Instance has been ${done ? "deleted" : "terminated"}`, {
-            variant: "success",
-          });
+          feedback.success(`Instance has been ${done ? "deleted" : "terminated"}`);
           onRemoved?.();
         } catch (error) {
-          enqueueError(error);
+          feedback.failure(error);
         }
       }}
     >

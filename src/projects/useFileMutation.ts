@@ -1,7 +1,6 @@
 import { useState } from "react";
 
-import { useSnackbar } from "notistack";
-
+import { feedback } from "../notifications";
 import { classifyProjectCommandFailure } from "./failures";
 import { type FileCommandOutcome, fileOutcomeMessage } from "./fileMutations";
 
@@ -13,27 +12,30 @@ import { type FileCommandOutcome, fileOutcomeMessage } from "./fileMutations";
  * the control usable, so the next step is always available without leaving the directory.
  */
 export const useFileMutation = () => {
-  const { enqueueSnackbar } = useSnackbar();
   const [isPending, setIsPending] = useState(false);
 
+  /**
+   * `progress` names an operation long enough to watch: its feedback shows how far the command has
+   * got, from what the command passes to `onProgress`, and then becomes the answer.
+   */
   const run = async (
     action: string,
     subject: string,
-    command: () => Promise<FileCommandOutcome>,
+    command: (onProgress: (fraction: number) => void) => Promise<FileCommandOutcome>,
+    progress?: string,
   ) => {
+    const operation = progress === undefined ? undefined : feedback.progress(progress);
+    const answer = operation ?? feedback;
     setIsPending(true);
     try {
-      const outcome = await command();
-      enqueueSnackbar(fileOutcomeMessage(outcome), {
-        variant: outcome.kind === "unchanged" ? "info" : "success",
-      });
+      const outcome = await command((fraction) => operation?.update(fraction));
+      const message = fileOutcomeMessage(outcome);
+      outcome.kind === "unchanged" ? answer.info(message) : answer.success(message);
     } catch (error) {
       // Every failure is classified into the one sentence the caller shows, so a rejected command
       // is never also answered by the shared error presentation somewhere else on the page.
       const failure = classifyProjectCommandFailure(error, action, subject);
-      enqueueSnackbar(failure.message, {
-        variant: failure.kind === "rejected" ? "warning" : "error",
-      });
+      failure.kind === "rejected" ? answer.warning(failure.message) : answer.error(failure.message);
     }
     setIsPending(false);
   };

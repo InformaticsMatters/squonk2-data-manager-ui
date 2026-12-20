@@ -27,12 +27,12 @@ import {
 import { type ApiServers, loadApiServers, readApiServers } from "../application/apiServers";
 import { PagePolicyComposer, type PolicyAppComponent } from "../application/PagePolicyComposer";
 import { policyTitle } from "../application/pageTitle";
-import { ConfiguredSnackbarProvider } from "../components/app/ConfiguredSnackbarProvider";
 import { ThemeProviders } from "../components/app/ThemeProviders";
 import { PageHead } from "../components/PageHead";
 import { openSansFont, ralewayFont } from "../constants/fonts";
 import { MDXComponentProvider } from "../context/MDXComponentProvider";
 import { renewAccessToken, renewAccessTokenIfDue } from "../hooks/useSetupApiClients";
+import { Notifications } from "../notifications";
 import { awaitTokenGate } from "../utils/api/tokenGate";
 
 // next/font must be called from a module the Next build transforms, so the fonts are declared here
@@ -156,13 +156,12 @@ const App = (props: CustomAppProps) => {
         <ThemeProviders>
           <QueryClientProvider client={queryClient}>
             <HydrationBoundary state={pageProps.dehydratedState}>
-              <ConfiguredSnackbarProvider>
-                <MDXComponentProvider>
-                  <PagePolicyComposer policy={pagePolicy}>
-                    <Component {...pageProps} />
-                  </PagePolicyComposer>
-                </MDXComponentProvider>
-              </ConfiguredSnackbarProvider>
+              <MDXComponentProvider>
+                <PagePolicyComposer policy={pagePolicy}>
+                  <Component {...pageProps} />
+                </PagePolicyComposer>
+              </MDXComponentProvider>
+              <Notifications />
             </HydrationBoundary>
             <ReactQueryDevtools client={queryClient} />
           </QueryClientProvider>

@@ -5,7 +5,7 @@ import { captureException } from "@sentry/nextjs";
 import dynamic from "next/dynamic";
 
 import { useDraftValue } from "../hooks/useDraftValue";
-import { useEnqueueError } from "../hooks/useEnqueueStackError";
+import { feedback } from "../notifications";
 import { useIsASketcherOpen } from "../state/sketcherState";
 import { CenterLoader } from "./CenterLoader";
 import { ClearIcon, EditIcon } from "./icons";
@@ -74,8 +74,6 @@ export const SMILESInput = ({
   onOpen,
   onClose,
 }: SMILESInputProps) => {
-  const { enqueueError } = useEnqueueError();
-
   // Synchronise the controlled prop to the uncontrolled state
   const [smiles, setSmiles] = useDraftValue(value);
   const [mode, setMode] = useState(initialMode);
@@ -118,7 +116,7 @@ export const SMILESInput = ({
     try {
       const smi = await ketcher?.getSmiles();
       if (smi === undefined) {
-        enqueueError("Smiles not obtained");
+        feedback.failure("Smiles not obtained");
       } else {
         setSmiles(smi);
         setMode("smiles");
@@ -129,7 +127,7 @@ export const SMILESInput = ({
     } catch (error) {
       if (error !== undefined) {
         console.error(error);
-        enqueueError(error);
+        feedback.failure(error);
         captureException(error);
       }
     }

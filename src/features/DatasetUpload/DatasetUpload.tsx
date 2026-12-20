@@ -20,7 +20,7 @@ import {
 } from "../../datasets/uploadLifecycle";
 import { useBillingUnits, useDatasetSubscription } from "../../datasets/useDatasetUploadBilling";
 import { useDatasetUploadCommands } from "../../datasets/useDatasetUploadCommands";
-import { useEnqueueError } from "../../hooks/useEnqueueStackError";
+import { feedback } from "../../notifications";
 import { BillingUnitField } from "./BillingUnitField";
 import { BulkUploadDropzone } from "./BulkUploadDropzone";
 import { MissingSubscriptionAlert } from "./MissingSubscriptionAlert";
@@ -61,7 +61,6 @@ export const DatasetUpload = () => {
   const { capability, choice, chooseUnit, eligible, remember, selected } = useBillingUnits();
   const subscription = useDatasetSubscription(selected);
   const { refreshDatasets, send: sendUpload } = useDatasetUploadCommands();
-  const { enqueueError } = useEnqueueError();
 
   const committed = datasetUploadBatchIsCommitted(records);
   const pendingIds = pendingUploadFileIds(files, records);
@@ -114,7 +113,7 @@ export const DatasetUpload = () => {
     );
     updateRecord(fileWrapper.id, record);
     if (record.kind === "request-failed") {
-      enqueueError(record.reason);
+      feedback.failure(record.reason);
     }
   };
 

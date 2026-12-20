@@ -5,7 +5,7 @@ import { type Ketcher } from "ketcher-core";
 import { Editor } from "ketcher-react";
 import { StandaloneStructServiceProvider } from "ketcher-standalone";
 
-import { useEnqueueError } from "../hooks/useEnqueueStackError";
+import { feedback } from "../notifications";
 
 import "ketcher-react/dist/index.css";
 
@@ -76,8 +76,6 @@ export const allButtons = {
 };
 
 export const Sketcher = ({ smiles }: SketcherProps) => {
-  const { enqueueError } = useEnqueueError();
-
   // Synchronise the react state to the component
   useEffect(() => {
     void globalThis.ketcher?.setMolecule(smiles);
@@ -91,7 +89,7 @@ export const Sketcher = ({ smiles }: SketcherProps) => {
       errorHandler={(message) => {
         if (message) {
           captureException(message);
-          enqueueError(message);
+          feedback.failure(message);
         }
       }}
       staticResourcesUrl="./" // TODO: Config for subpaths

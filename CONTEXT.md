@@ -96,8 +96,19 @@ messages, use the term defined here rather than a synonym.
   any resource. Nothing is discarded, what is loaded stays on screen as stale, and the route
   offered is signing in again. Never describe one as the other.
 
+## Notifications
+
+- **Feedback** — a transient notification answering something the caller just did. It is gone once
+  dismissed or expired; nothing else records it.
+- **Event notice** — a transient notification of something the server announced on the event
+  stream, including the state of the stream's own connection. An event it announces stays in the
+  event stream sidebar after the notice has gone, so a notice is never the only record of an
+  event.
+
 ## Terms to avoid
 
+- **"Snackbar" / "toast" in names** — say **feedback** or **event notice**. Which one a
+  notification is decides where it appears and how long it is kept.
 - **"Selected project" / "current project" / "context"** — there is no selected scope. Say _the URL
   project_, or _the project in the address bar_. The old Settings modal and its context selection
   no longer exist.

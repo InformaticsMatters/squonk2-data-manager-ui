@@ -1,15 +1,16 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import useWebSocket from "react-use-websocket";
 
 import { useCreateEventStream, useGetEventStream } from "@/api/account-server/event-stream";
 
+import { useMediaQuery, useTheme } from "@mui/material";
 import dayjs from "dayjs";
 import utc from "dayjs/plugin/utc";
 import { useAtom, useAtomValue } from "jotai";
-import { useSnackbar } from "notistack";
 
 import { useASAuthorizationStatus } from "../../hooks/useIsAuthorized";
-import { getMessageFromEvent } from "../../protobuf/protobuf";
+import { eventNotices } from "../../notifications";
+import { getMessageFromEvent, processingType } from "../../protobuf/protobuf";
 import {
   eventStreamEnabledAtom,
   eventStreamSidebarOpenAtom,
@@ -18,7 +19,12 @@ import {
 } from "../../state/eventStream";
 import { useUnreadEventCount } from "../../state/notifications";
 import { EventMessage } from "../eventMessages/EventMessage";
-import { describeCloseCode, eventStreamCloseMessage } from "./closeReasons";
+import { describeCloseCode } from "./closeReasons";
+import {
+  type ConnectionHappening,
+  type ConnectionState,
+  reportConnection,
+} from "./connectionNotices";
 import { useIsEventStreamInstalled } from "./useIsEventStreamInstalled";
 
 dayjs.extend(utc);
@@ -79,15 +85,17 @@ const buildWebSocketUrl = (location: string): string => {
 };
 
 /**
- * Manages WebSocket connection for event stream and displays toast notifications
+ * Manages the event stream's WebSocket connection and announces what it says as event notices
  */
 export const EventStream = () => {
   const isEventStreamInstalled = useIsEventStreamInstalled();
   // The address of a stream this component has just created, held only until the read below reports
   // the same stream for itself.
   const [createdLocation, setCreatedLocation] = useState<string | null>(null);
-  const { enqueueSnackbar } = useSnackbar();
+  // The sidebar is drawn only from the `md` breakpoint up, so below it an open sidebar shows nothing.
   const isSidebarOpen = useAtomValue(eventStreamSidebarOpenAtom);
+  const isDesktop = useMediaQuery(useTheme().breakpoints.up("md"));
+  const isSidebarVisible = isSidebarOpen && isDesktop;
   const { incrementCount } = useUnreadEventCount();
   const asRole = useASAuthorizationStatus();
   const { addEvent, isEventNewerThanSession, initializeSession } = useEventStream();
@@ -111,43 +119,55 @@ export const EventStream = () => {
 
       if (
         message &&
-        addEvent(message) && // Only show toast for events newer than session start
+        addEvent(message) && // Only announce events newer than session start
         isEventNewerThanSession(message)
       ) {
-        const isDocked = isSidebarOpen;
-
-        if (!isDocked) {
-          enqueueSnackbar(<EventMessage message={message} />, {
-            variant: "default",
-            anchorOrigin: { horizontal: "right", vertical: "bottom" },
-            autoHideDuration: 10_000,
+        // The sidebar already shows every event it is open on.
+        if (!isSidebarVisible) {
+          // A processing charge links to the project it was charged to.
+          eventNotices.event(<EventMessage message={message} />, {
+            hasAction: message.type === processingType,
           });
         }
         incrementCount();
       }
     },
-    [enqueueSnackbar, incrementCount, addEvent, isEventNewerThanSession, isSidebarOpen],
+    [incrementCount, addEvent, isEventNewerThanSession, isSidebarVisible],
   );
+
+  // What has been said about the connection so far, and whether the socket now closing is one this
+  // component let go of. Neither is rendered; both only decide what the next notice says.
+  const connection = useRef<ConnectionState>({ lost: false });
+  const closingOnPurpose = useRef(false);
+
+  const report = useCallback((happening: ConnectionHappening) => {
+    const { notice, state } = reportConnection(connection.current, happening);
+    connection.current = state;
+    if (notice) {
+      eventNotices.connection(notice.severity, notice.message);
+    }
+  }, []);
 
   const handleWebSocketOpen = useCallback(() => {
     logWebSocketOpen();
-    enqueueSnackbar("Connected to event stream", {
-      variant: "success",
-      anchorOrigin: { horizontal: "right", vertical: "bottom" },
-    });
-  }, [enqueueSnackbar]);
+    closingOnPurpose.current = false;
+    report({ kind: "opened" });
+  }, [report]);
 
   const handleWebSocketClose = useCallback(
     (event: CloseEvent) => {
       logWebSocketClose(event);
-
-      enqueueSnackbar(eventStreamCloseMessage(event), {
-        variant: event.wasClean ? "info" : "warning",
-        anchorOrigin: { horizontal: "right", vertical: "bottom" },
+      report({
+        kind: "closed",
+        code: event.code,
+        deliberate: closingOnPurpose.current,
+        wasClean: event.wasClean,
       });
     },
-    [enqueueSnackbar],
+    [report],
   );
+
+  const handleReconnectStop = useCallback(() => report({ kind: "gave-up" }), [report]);
 
   const handleWebSocketError = useCallback((error: Event) => {
     logWebSocketError(error);
@@ -160,11 +180,21 @@ export const EventStream = () => {
   // Build WebSocket URL
   const wsUrl = eventStreamEnabled && asRole && location ? buildWebSocketUrl(location) : null;
 
+  // The socket for an address is closed by this component whenever the address changes or the
+  // component goes, and that close arrives after this cleanup has run.
+  useEffect(
+    () => () => {
+      closingOnPurpose.current = true;
+    },
+    [wsUrl],
+  );
+
   const { readyState } = useWebSocket(wsUrl, {
     onOpen: handleWebSocketOpen,
     onClose: handleWebSocketClose,
     onError: handleWebSocketError,
     onMessage: handleWebSocketMessage,
+    onReconnectStop: handleReconnectStop,
     retryOnError: true,
     reconnectAttempts: 5,
     reconnectInterval: 3000,

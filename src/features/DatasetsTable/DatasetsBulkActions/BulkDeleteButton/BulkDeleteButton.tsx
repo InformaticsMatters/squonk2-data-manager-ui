@@ -3,7 +3,7 @@ import { IconButton, List, ListItem, ListItemText, Typography } from "@mui/mater
 import { DeleteIcon } from "../../../../components/icons";
 import { WarningDeleteButton } from "../../../../components/WarningDeleteButton";
 import { useDatasetCommands } from "../../../../datasets/useDatasetCommands";
-import { useEnqueueError } from "../../../../hooks/useEnqueueStackError";
+import { feedback } from "../../../../notifications";
 import { type TableDataset, type TableDatasetSubRow } from "../..";
 import { useFilterDeletableDatasets } from "./useFilterDeletableDatasets";
 import { useSortUndeletableDatasets } from "./useSortUndeletableDatasets";
@@ -30,15 +30,22 @@ export const BulkDeleteButton = ({ selectedDatasets }: BulkDeleteButtonProps) =>
   const { deletableDatasets, undeletableDatasets } = useFilterDeletableDatasets(selectedDatasets);
   const sortedUndeletableDatasets = useSortUndeletableDatasets(undeletableDatasets);
 
-  const { enqueueSnackbar } = useEnqueueError();
-
   const deleteSelectedDatasets = async () => {
-    const reasons: unknown[] = [];
     const orderedDatasets = deletableDatasets.toSorted(
       (left, right) =>
         left.dataset_id.localeCompare(right.dataset_id) || right.version - left.version,
     );
-    for (const dataset of orderedDatasets) {
+    if (orderedDatasets.length === 0) {
+      feedback.warning("No selected dataset versions are available for deletion");
+      return;
+    }
+
+    const total = orderedDatasets.length;
+    const deleting = (done: number) => `Deleting ${done + 1} of ${total} dataset versions`;
+    const operation = feedback.progress(deleting(0));
+    const reasons: unknown[] = [];
+    for (const [done, dataset] of orderedDatasets.entries()) {
+      operation.update(done / total, deleting(done));
       try {
         await deleteVersion(dataset.dataset_id, dataset.version);
       } catch (error) {
@@ -47,13 +54,9 @@ export const BulkDeleteButton = ({ selectedDatasets }: BulkDeleteButtonProps) =>
     }
 
     if (reasons.length > 0) {
-      enqueueSnackbar(`${reasons.length} dataset(s) could not be deleted`, { variant: "warning" });
-    } else if (orderedDatasets.length === 0) {
-      enqueueSnackbar("No selected dataset versions are available for deletion", {
-        variant: "warning",
-      });
+      operation.warning(`${reasons.length} dataset(s) could not be deleted`);
     } else {
-      enqueueSnackbar("Datasets deleted successfully", { variant: "success" });
+      operation.success("Datasets deleted successfully");
     }
   };
 

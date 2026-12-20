@@ -34,7 +34,7 @@ import {
 import { DatasetTaskPollingError } from "../../../../../datasets/mutations";
 import { useDatasetAttachmentCommands } from "../../../../../datasets/useDatasetAttachmentCommands";
 import { useDatasetAttachmentTargets } from "../../../../../datasets/useDatasetAttachmentTargets";
-import { useEnqueueError } from "../../../../../hooks/useEnqueueStackError";
+import { feedback } from "../../../../../notifications";
 import { projectLinks } from "../../../../../projects/routes";
 import { getErrorMessage } from "../../../../../utils/next/orvalError";
 import { useGetAttachedProjectsNames } from "./useGetAttachedProjectsNames";
@@ -104,7 +104,6 @@ export const AttachDatasetListItem = ({ datasetId, version }: AttachDatasetListI
   // Only success is announced away from the form. Every failure is read beside the choices that
   // caused it, in the Data Manager's own words where this client has no rule of its own, so nothing
   // is reported twice in two places at once.
-  const { enqueueSnackbar } = useEnqueueError();
 
   const defaultValues: FormType = {
     // Nothing is chosen for the caller: a dataset version is attached to the project they named or
@@ -142,9 +141,7 @@ export const AttachDatasetListItem = ({ datasetId, version }: AttachDatasetListI
       try {
         await attach(resolution.request);
         setProgress({ kind: "attached", path: resolution.path, target: resolution.target });
-        enqueueSnackbar(`The dataset was attached to ${resolution.target.projectName}`, {
-          variant: "success",
-        });
+        feedback.success(`The dataset was attached to ${resolution.target.projectName}`);
       } catch (error) {
         const message = datasetAttachmentFailureMessage(error, {
           datasetId,

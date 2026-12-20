@@ -92,12 +92,9 @@ test.describe("enqueued failure", () => {
   });
 
   test("captures nothing the presentation accounted for", () => {
-    // The presentation decides; the hook around it is React-bound and only obeys, so what is
-    // asserted of it is that the one capture it makes is the one the decision asked for.
-    const source = readFileSync(
-      path.join(process.cwd(), "src/hooks/useEnqueueStackError.ts"),
-      "utf8",
-    );
+    // The presentation decides; `feedback.failure` around it only obeys, so what is asserted of it
+    // is that the one capture it makes is the one the decision asked for.
+    const source = readFileSync(path.join(process.cwd(), "src/notifications/index.tsx"), "utf8");
     const [, whenReported = ""] = source.split("if (report) {");
 
     expect(source.split("captureException(")).toHaveLength(2);

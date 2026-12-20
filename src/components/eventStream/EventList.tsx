@@ -1,12 +1,7 @@
 import { Box, List, ListItem, Typography } from "@mui/material";
-import dayjs from "dayjs";
-import utc from "dayjs/plugin/utc";
 
-import { DATE_FORMAT, TIME_FORMAT } from "../../constants/datetimes";
 import { useEventStream } from "../../state/eventStream";
 import { EventMessage } from "../eventMessages/EventMessage";
-
-dayjs.extend(utc);
 
 /**
  * Displays a list of events sorted by timestamp (newest first)
@@ -30,23 +25,11 @@ export const EventList = () => {
         Events ({events.length})
       </Typography>
       <List dense>
-        {events.map((event) => {
-          const eventTime = dayjs.utc(event.timestamp);
-
-          return (
-            <ListItem key={`${event.timestamp}-${event.ordinal}`} sx={{ mb: 1, borderRadius: 1 }}>
-              <Box sx={{ width: "100%" }}>
-                <Typography
-                  sx={{ color: "text.secondary", display: "block", mb: 0.5 }}
-                  variant="caption"
-                >
-                  {eventTime.local().format(TIME_FORMAT)} • {eventTime.local().format(DATE_FORMAT)}
-                </Typography>
-                <EventMessage message={event} />
-              </Box>
-            </ListItem>
-          );
-        })}
+        {events.map((event) => (
+          <ListItem key={`${event.timestamp}-${event.ordinal}`} sx={{ mb: 1, borderRadius: 1 }}>
+            <EventMessage message={event} />
+          </ListItem>
+        ))}
       </List>
     </Box>
   );

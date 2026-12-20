@@ -2,8 +2,8 @@ import { type ReactNode } from "react";
 import { type DropzoneState, type FileRejection, useDropzone } from "react-dropzone";
 
 import { Alert, AlertTitle, Box, styled, Typography } from "@mui/material";
-import { useSnackbar } from "notistack";
 
+import { feedback } from "../notifications";
 import { capabilityIsEnabled, type ProjectCapability } from "./capabilities";
 import { fileRejectionMessages } from "./fileRejections";
 import { useFileCommands } from "./useFileCommands";
@@ -66,14 +66,18 @@ export const ProjectFileUpload = ({
 }) => {
   const commands = useFileCommands(projectId);
   const { run } = useFileMutation();
-  const { enqueueSnackbar } = useSnackbar();
 
   const onDrop = (accepted: File[], rejections: FileRejection[]) => {
     for (const file of accepted) {
-      void run("upload", `${file.name} to this project`, () => commands.uploadFile(path, file));
+      void run(
+        "upload",
+        `${file.name} to this project`,
+        (onProgress) => commands.uploadFile(path, file, onProgress),
+        `Uploading ${file.name}`,
+      );
     }
     for (const message of fileRejectionMessages(rejections)) {
-      enqueueSnackbar(message, { variant: "error" });
+      feedback.error(message);
     }
   };
 

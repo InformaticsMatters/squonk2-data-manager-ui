@@ -191,7 +191,7 @@ test.describe("Launch submission ownership", () => {
     // A classified launch failure is the one sentence the modal shows; handing the same failure to
     // the shared presentation as well would answer one launch twice, in two places.
     for (const modal of modals) {
-      expect(readFileSync(path.join(root, modal), "utf8")).not.toContain("useEnqueueError");
+      expect(readFileSync(path.join(root, modal), "utf8")).not.toMatch(/\bfeedback\.failure\(/u);
     }
   });
 

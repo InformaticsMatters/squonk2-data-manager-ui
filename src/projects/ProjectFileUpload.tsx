@@ -69,7 +69,12 @@ export const ProjectFileUpload = ({
 
   const onDrop = (accepted: File[], rejections: FileRejection[]) => {
     for (const file of accepted) {
-      void run("upload", `${file.name} to this project`, () => commands.uploadFile(path, file));
+      void run(
+        "upload",
+        `${file.name} to this project`,
+        (onProgress) => commands.uploadFile(path, file, onProgress),
+        `Uploading ${file.name}`,
+      );
     }
     for (const message of fileRejectionMessages(rejections)) {
       feedback.error(message);

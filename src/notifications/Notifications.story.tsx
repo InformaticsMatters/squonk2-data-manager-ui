@@ -22,3 +22,19 @@ export const BothRegions = () => {
     </AppScaffold>
   );
 };
+
+/** One operation reporting its progress as feedback, moved along by hand. */
+export const Progress = () => {
+  const operation = useRef<ReturnType<typeof feedback.progress>>(null);
+
+  return (
+    <AppScaffold>
+      <Button onClick={() => (operation.current = feedback.progress("Uploading data.sdf"))}>
+        Start
+      </Button>
+      <Button onClick={() => operation.current?.update(0.42)}>Advance</Button>
+      <Button onClick={() => operation.current?.success("data.sdf was uploaded.")}>Finish</Button>
+      <Notifications />
+    </AppScaffold>
+  );
+};

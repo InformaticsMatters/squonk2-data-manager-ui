@@ -20,12 +20,17 @@ export interface Notice {
   icon?: false;
   /** Showing a notice with the id of one still on screen replaces it in place. */
   id?: NoticeId;
+  /** Called when the reader dismisses the notice, not when it times out or is replaced. */
+  onDismiss?: () => void;
   severity: AlertColor;
 }
 
 const WIDTH = "400px";
 
-export const showNotice = (region: Region, { content, duration, icon, id, severity }: Notice) =>
+export const showNotice = (
+  region: Region,
+  { content, duration, icon, id, onDismiss, severity }: Notice,
+) =>
   toast.custom(
     (toastId) => (
       <Alert
@@ -36,6 +41,7 @@ export const showNotice = (region: Region, { content, duration, icon, id, severi
           width: "var(--width)",
           // Sonner's own narrow-screen width only applies to the toasts it styles itself.
           maxWidth: "calc(100vw - 32px)",
+          "& .MuiAlert-message": { flexGrow: 1 },
         }}
         variant="outlined"
         onClose={() => toast.dismiss(toastId)}
@@ -43,7 +49,7 @@ export const showNotice = (region: Region, { content, duration, icon, id, severi
         {content}
       </Alert>
     ),
-    { duration, id, toasterId: region },
+    { duration, id, onDismiss, toasterId: region },
   );
 
 export const dismissNotice = (id: NoticeId) => toast.dismiss(id);

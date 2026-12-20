@@ -1,7 +1,7 @@
 import { getGetDatasetsQueryKey, useCreateDatasetFromFile } from "@/api/data-manager/dataset";
 import {
+  addFileToProject,
   getGetFilesQueryKey,
-  useAddFileToProject,
   useCreatePath,
   useDeleteFile,
   useDeletePath,
@@ -53,7 +53,6 @@ export const useFileCommands = (projectId: string) => {
   const createPath = useCreatePath();
   const deletePath = useDeletePath();
   const movePath = useMovePath();
-  const addFile = useAddFileToProject();
   const deleteUnmanagedFile = useDeleteUnmanagedFile();
   const moveFile = useMoveFileInProject();
   const detachFile = useDeleteFile();
@@ -195,10 +194,30 @@ export const useFileCommands = (projectId: string) => {
       return { kind: "moved", type };
     },
 
-    /** Uploads one unmanaged file into the displayed directory. */
-    uploadFile: async (path: string, file: File): Promise<FileCommandOutcome> => {
+    /**
+     * Uploads one unmanaged file into the displayed directory, telling `onProgress` what fraction of
+     * it has been sent. That is why this request stays on axios: `fetch` has no upload progress
+     * event (whatwg/fetch#607), and streaming a request body only counts bytes handed to the
+     * stream, not bytes the server received.
+     */
+    uploadFile: async (
+      path: string,
+      file: File,
+      onProgress: (fraction: number) => void,
+    ): Promise<FileCommandOutcome> => {
       await command(
-        () => addFile.mutateAsync({ data: { as_filename: file.name, file, path }, projectId }),
+        () =>
+          addFileToProject(
+            projectId,
+            { as_filename: file.name, file, path },
+            {
+              onUploadProgress: ({ loaded, total }) => {
+                if (total) {
+                  onProgress(loaded / total);
+                }
+              },
+            },
+          ),
         [path],
       );
       return { kind: "uploaded", name: file.name };

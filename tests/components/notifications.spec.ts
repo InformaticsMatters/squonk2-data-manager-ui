@@ -71,3 +71,40 @@ test("a failure stays until it is dismissed", async ({ mount, page }) => {
   await page.clock.runFor(1000);
   await expect(alert).toHaveCount(0);
 });
+
+test.describe("progress", () => {
+  const progressStory = "notifications/Notifications/Progress";
+
+  test("shows how far an operation has got, then becomes its result", async ({ mount, page }) => {
+    const component = await mount(progressStory);
+    const feedback = page.getByRole("region", { name: /^Feedback/u });
+
+    await component.getByRole("button", { name: "Start" }).click();
+    await component.getByRole("button", { name: "Advance" }).click();
+    await expect(feedback.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "42");
+    await expect(feedback.getByText("Uploading data.sdf")).toBeVisible();
+    await expect(feedback.getByText("42 %")).toBeVisible();
+
+    await component.getByRole("button", { name: "Finish" }).click();
+    await expect(feedback.getByRole("alert")).toHaveText("data.sdf was uploaded.");
+    await expect(feedback.getByRole("progressbar")).toHaveCount(0);
+  });
+
+  test("once hidden, stays hidden while running but still reports its result", async ({
+    mount,
+    page,
+  }) => {
+    const component = await mount(progressStory);
+    const feedback = page.getByRole("region", { name: /^Feedback/u });
+
+    await component.getByRole("button", { name: "Start" }).click();
+    await feedback.getByRole("button", { name: "Close" }).click();
+    await expect(feedback.getByRole("alert")).toHaveCount(0);
+
+    await component.getByRole("button", { name: "Advance" }).click();
+    await expect(feedback.getByRole("alert")).toHaveCount(0);
+
+    await component.getByRole("button", { name: "Finish" }).click();
+    await expect(feedback.getByRole("alert")).toHaveText("data.sdf was uploaded.");
+  });
+});

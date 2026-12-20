@@ -14,23 +14,28 @@ import { type FileCommandOutcome, fileOutcomeMessage } from "./fileMutations";
 export const useFileMutation = () => {
   const [isPending, setIsPending] = useState(false);
 
+  /**
+   * `progress` names an operation long enough to watch: its feedback shows how far the command has
+   * got, from what the command passes to `onProgress`, and then becomes the answer.
+   */
   const run = async (
     action: string,
     subject: string,
-    command: () => Promise<FileCommandOutcome>,
+    command: (onProgress: (fraction: number) => void) => Promise<FileCommandOutcome>,
+    progress?: string,
   ) => {
+    const operation = progress === undefined ? undefined : feedback.progress(progress);
+    const answer = operation ?? feedback;
     setIsPending(true);
     try {
-      const outcome = await command();
+      const outcome = await command((fraction) => operation?.update(fraction));
       const message = fileOutcomeMessage(outcome);
-      outcome.kind === "unchanged" ? feedback.info(message) : feedback.success(message);
+      outcome.kind === "unchanged" ? answer.info(message) : answer.success(message);
     } catch (error) {
       // Every failure is classified into the one sentence the caller shows, so a rejected command
       // is never also answered by the shared error presentation somewhere else on the page.
       const failure = classifyProjectCommandFailure(error, action, subject);
-      failure.kind === "rejected"
-        ? feedback.warning(failure.message)
-        : feedback.error(failure.message);
+      failure.kind === "rejected" ? answer.warning(failure.message) : answer.error(failure.message);
     }
     setIsPending(false);
   };

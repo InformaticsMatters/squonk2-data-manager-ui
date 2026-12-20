@@ -208,7 +208,11 @@ export const datasetAttachmentFailureMessage = (
     return `${error.message} Task ${error.taskId}. Nothing was attached to ${targetName}; retry is available.`;
   }
   const kind = classifyTransportFailure(error).kind;
-  if (kind === "forbidden" || kind === "token-refused") {
+  // Signing in again leaves this page, so the entered choices are not promised to survive it.
+  if (kind === "token-refused") {
+    return `Your session has expired, so nothing was attached to ${targetName}. Sign in again, then attach dataset ${datasetId} version ${datasetVersion} again.`;
+  }
+  if (kind === "forbidden") {
     return `You are not allowed to attach dataset ${datasetId} version ${datasetVersion} to ${targetName}. ${nothingAttached}.`;
   }
   if (isTransientTransportFailure(error)) {

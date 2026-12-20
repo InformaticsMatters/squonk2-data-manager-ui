@@ -211,11 +211,17 @@ const handleControl = async (request: IncomingMessage, response: ServerResponse)
     if (![403, 503].includes(status)) {
       return json(response, 400, { error: "unsupported-addressed-read-failure", status });
     }
+    const reason = url.searchParams.get("reason") ?? undefined;
+    if (reason !== undefined && reason !== "token-refused") {
+      return json(response, 400, { error: "unsupported-addressed-read-failure-reason", reason });
+    }
     getScenario(subject).addressedReadFailure = status as 403 | 503;
-    return json(response, 200, { addressedReadFailure: status, subject });
+    getScenario(subject).addressedReadFailureReason = reason;
+    return json(response, 200, { addressedReadFailure: status, reason, subject });
   }
   if (url.pathname.endsWith("/addressed-read-failure") && request.method === "DELETE") {
     getScenario(subject).addressedReadFailure = undefined;
+    getScenario(subject).addressedReadFailureReason = undefined;
     return json(response, 200, { subject });
   }
   if (url.pathname.endsWith("/access-failure") && request.method === "POST") {
@@ -292,11 +298,17 @@ const handleControl = async (request: IncomingMessage, response: ServerResponse)
     if (![403, 503].includes(status)) {
       return json(response, 400, { error: "unsupported-dataset-mutation-failure", status });
     }
+    const reason = url.searchParams.get("reason") ?? undefined;
+    if (reason !== undefined && reason !== "token-refused") {
+      return json(response, 400, { error: "unsupported-dataset-mutation-failure-reason", reason });
+    }
     getScenario(subject).datasetMutationFailure = status as 403 | 503;
-    return json(response, 200, { datasetMutationFailure: status, subject });
+    getScenario(subject).datasetMutationFailureReason = reason;
+    return json(response, 200, { datasetMutationFailure: status, reason, subject });
   }
   if (url.pathname.endsWith("/dataset-mutation-failure") && request.method === "DELETE") {
     getScenario(subject).datasetMutationFailure = undefined;
+    getScenario(subject).datasetMutationFailureReason = undefined;
     return json(response, 200, { subject });
   }
   if (url.pathname.endsWith("/concurrent-dataset-version") && request.method === "POST") {

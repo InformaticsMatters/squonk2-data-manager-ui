@@ -72,8 +72,9 @@ export const datasetMutationFailureMessage = (
   if (error instanceof DatasetTaskError || error instanceof DatasetTaskPollingError) {
     return `${error.message} Task ${error.taskId}. The displayed dataset version has not changed; retry is available.`;
   }
-  const kind = classifyTransportFailure(error).kind;
-  if (kind === "forbidden" || kind === "token-refused") {
+  // A refused token is a lapsed session rather than lost permission; the shared failure
+  // presentation states it, with the sign-in that recovers it, the same wherever it happens.
+  if (classifyTransportFailure(error).kind === "forbidden") {
     return `You no longer have permission to ${action} dataset ${datasetId} version ${datasetVersion}. The displayed dataset version has not changed.`;
   }
   if (isTransientTransportFailure(error)) {

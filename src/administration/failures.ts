@@ -7,6 +7,8 @@ import { apiFailureSentence } from "../utils/next/orvalError";
 export type AdministrationFailurePresentation = {
   message: string;
   retryable: boolean;
+  /** The token was refused, so signing in again is offered in place of a Retry. */
+  sessionLapsed?: true;
   severity: "error" | "warning";
 };
 
@@ -14,7 +16,8 @@ const transientServerStatuses = new Set([502, 503, 504]);
 
 /**
  * The service answering for the resource itself. Every other failure is something that happened to
- * the request, whether or not a Retry is offered for it.
+ * the request, whether or not a Retry is offered for it. A refused token is one of those: it is the
+ * caller's session, says nothing about the resource, and so costs the screen nothing it had loaded.
  */
 const refusalKinds = new Set<TransportFailure["kind"]>([
   "bad-request",
@@ -22,7 +25,6 @@ const refusalKinds = new Set<TransportFailure["kind"]>([
   "forbidden",
   "method-not-allowed",
   "not-found",
-  "token-refused",
   "unprocessable",
   "unsupported-media-type",
 ]);
@@ -40,11 +42,13 @@ export const presentAdministrationFailure = (
       };
     // A refused token is a fact about the credential presented rather than about the resource
     // addressed, and its own words are a list of scopes written for whoever holds the client
-    // registration. They are not relayed; the refusal is stated as it always was.
+    // registration. It is a lapsed session, never a refusal (`CONTEXT.md`, **Refusal**).
     case "token-refused":
       return {
-        message: "You do not have access to this Administration resource.",
+        message:
+          "Your session has expired, so this Administration data could not be read. Sign in again to see it; nothing about it has changed.",
         retryable: false,
+        sessionLapsed: true,
         severity: "warning",
       };
     case "not-found":
@@ -197,10 +201,10 @@ export const administrationMutationFailureMessage = (
       return (
         stated ?? `You no longer have permission to ${action} ${resource}. ${resourceUnchanged}.`
       );
-    // A token refusal answers with a list of scopes rather than with anything about this command,
-    // so it is stated as the refusal it was stated as before it had a kind of its own.
+    // A token refusal is a lapsed session rather than lost permission, and the shared error
+    // presentation states it with the sign-in that recovers it.
     case "token-refused":
-      return `You no longer have permission to ${action} ${resource}. ${resourceUnchanged}.`;
+      return undefined;
     case "not-found":
       return stated ?? `${resource} is no longer available. ${resourceUnchanged}.`;
     // A transport fact says nothing about the command, so the service has no account of it to
@@ -235,9 +239,15 @@ export const administrationMutationFailureMessage = (
  * that sent the owner of a still-populated personal unit looking for an access problem that was not
  * there.
  */
-export const unitDeletionFailureMessage = (error: unknown, resource: string): string => {
+export const unitDeletionFailureMessage = (
+  error: unknown,
+  resource: string,
+): string | undefined => {
   const stated = statedRejection(error);
   switch (classifyTransportFailure(error).kind) {
+    // A lapsed session, left to the shared error presentation as every other command leaves it.
+    case "token-refused":
+      return undefined;
     case "not-found":
       return stated ?? `${resource} is no longer available. ${resourceUnchanged}.`;
     case "network":
@@ -249,7 +259,6 @@ export const unitDeletionFailureMessage = (error: unknown, resource: string): st
     case "conflict":
     case "forbidden":
     case "method-not-allowed":
-    case "token-refused":
     case "unknown":
     case "unprocessable":
     case "unsupported-media-type":

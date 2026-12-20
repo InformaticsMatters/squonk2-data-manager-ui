@@ -72,6 +72,15 @@ const projectFailureBody = (state: ScenarioState) => {
   }
 };
 
+/**
+ * The body a refused dataset command answers with: the dataset refusing the caller, or the service
+ * refusing the token the request carried, which says nothing about the dataset.
+ */
+const datasetMutationFailureBody = (state: ScenarioState) =>
+  state.datasetMutationFailureReason === "token-refused"
+    ? state.fixtures.failures.tokenRefused
+    : state.fixtures.failures.forbidden;
+
 const LabelAnnotation = z.object({
   active: z.boolean(),
   label: z.string(),
@@ -454,7 +463,7 @@ const handleDataManager = async (request: IncomingMessage, response: ServerRespo
   if (url.pathname === "/dataset" && request.method === "PUT") {
     const form = new URLSearchParams((await readBody(request)).toString());
     if (state.datasetMutationFailure) {
-      return json(response, state.datasetMutationFailure, state.fixtures.failures.forbidden);
+      return json(response, state.datasetMutationFailure, datasetMutationFailureBody(state));
     }
     const projectId = form.get("project_id") ?? "";
     const system = projectFileSystem(state, projectId);
@@ -507,7 +516,7 @@ const handleDataManager = async (request: IncomingMessage, response: ServerRespo
     url.pathname === `/dataset/${fixtureIds.dataset}/meta/2`
   ) {
     if (state.datasetMutationFailure) {
-      return json(response, state.datasetMutationFailure, state.fixtures.failures.forbidden);
+      return json(response, state.datasetMutationFailure, datasetMutationFailureBody(state));
     }
     const datasetVersion = Number(url.pathname.split("/").at(-1));
     const form = new URLSearchParams((await readBody(request)).toString());
@@ -548,7 +557,7 @@ const handleDataManager = async (request: IncomingMessage, response: ServerRespo
   }
   if (url.pathname.startsWith(`/dataset/${fixtureIds.dataset}/editor/`)) {
     if (state.datasetMutationFailure) {
-      return json(response, state.datasetMutationFailure, state.fixtures.failures.forbidden);
+      return json(response, state.datasetMutationFailure, datasetMutationFailureBody(state));
     }
     const username = decodeURIComponent(url.pathname.split("/").at(-1) ?? "");
     const editors = state.fixtures.dataset.datasets[0].editors;
@@ -1355,7 +1364,7 @@ const handleDataManager = async (request: IncomingMessage, response: ServerRespo
     [1, 2, 3].some((version) => url.pathname === `/dataset/${fixtureIds.dataset}/${version}`)
   ) {
     if (state.datasetMutationFailure) {
-      return json(response, state.datasetMutationFailure, state.fixtures.failures.forbidden);
+      return json(response, state.datasetMutationFailure, datasetMutationFailureBody(state));
     }
     const datasetVersion = Number(url.pathname.split("/").at(-1));
     const taskId = `task-44444444-4444-4444-4444-${String(datasetVersion).padStart(12, "0")}`;

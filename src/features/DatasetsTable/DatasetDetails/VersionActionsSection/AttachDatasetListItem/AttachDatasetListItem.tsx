@@ -20,6 +20,8 @@ import { useForm } from "@tanstack/react-form";
 import NextLink from "next/link";
 import { z } from "zod/mini";
 
+import { classifyTransportFailure } from "../../../../../api/runtime/classifyTransportFailure";
+import { AuthButton } from "../../../../../components/auth/AuthButton";
 import { AttachIcon } from "../../../../../components/icons";
 import { FormModalWrapper } from "../../../../../components/modals/FormModalWrapper";
 import {
@@ -73,7 +75,7 @@ type FormType = z.infer<typeof schema>;
 type AttachmentProgress =
   | { kind: "attached"; path: string; target: AttachmentTarget }
   | { kind: "attaching"; target: AttachmentTarget }
-  | { kind: "failed"; reason: string }
+  | { kind: "failed"; reason: string; sessionLapsed?: boolean }
   | { kind: "idle" }
   // A task this client stopped waiting on is not a failure: the work may yet finish, so it is read
   // as the open question it is rather than as an error the Data Manager never reported.
@@ -152,10 +154,16 @@ export const AttachDatasetListItem = ({ datasetId, version }: AttachDatasetListI
         // can be retried in place without being described again. A fact this client cannot classify
         // is read in the Data Manager's own words, which are the only account of it there is, and a
         // task still running is held apart from the failures because it is not one of them.
-        setProgress({
-          kind: error instanceof DatasetTaskPollingError ? "unsettled" : "failed",
-          reason: message ?? unclassifiedAttachmentFailureMessage(getErrorMessage(error)),
-        });
+        const reason = message ?? unclassifiedAttachmentFailureMessage(getErrorMessage(error));
+        setProgress(
+          error instanceof DatasetTaskPollingError
+            ? { kind: "unsettled", reason }
+            : {
+                kind: "failed",
+                reason,
+                sessionLapsed: classifyTransportFailure(error).kind === "token-refused",
+              },
+        );
       }
       return {};
     },
@@ -333,8 +341,16 @@ export const AttachDatasetListItem = ({ datasetId, version }: AttachDatasetListI
           </Alert>
         )}
         {progress.kind === "failed" && (
-          <Alert severity="error">
-            <b>Error:</b> {progress.reason}
+          <Alert
+            action={
+              progress.sessionLapsed ? (
+                <AuthButton color="inherit" mode="login" size="small" />
+              ) : undefined
+            }
+            severity={progress.sessionLapsed ? "warning" : "error"}
+          >
+            {progress.sessionLapsed ? null : <b>Error: </b>}
+            {progress.reason}
           </Alert>
         )}
         {progress.kind === "unsettled" && <Alert severity="warning">{progress.reason}</Alert>}

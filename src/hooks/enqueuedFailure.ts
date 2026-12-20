@@ -1,6 +1,9 @@
 import { isAxiosError } from "axios";
 
-import { isFetchRuntimeFailure } from "../api/runtime/classifyTransportFailure";
+import {
+  classifyTransportFailure,
+  isFetchRuntimeFailure,
+} from "../api/runtime/classifyTransportFailure";
 import { getErrorMessage, noErrorInformation } from "../utils/next/orvalError";
 
 /**
@@ -10,7 +13,20 @@ import { getErrorMessage, noErrorInformation } from "../utils/next/orvalError";
  * working as designed, however unwelcome the answer; a value this client cannot read at all is a
  * defect in this client, and that is the only thing reporting is for.
  */
-export type EnqueuedFailure = { message: string; report: boolean };
+export type EnqueuedFailure = {
+  message: string;
+  report: boolean;
+  /** The token was refused, so signing in again is offered beside the message. */
+  sessionLapsed?: true;
+};
+
+/**
+ * What a refused token is shown as wherever a command has no sentence of its own for it. It is a
+ * fact about the caller's session rather than about anything addressed, so it reads the same
+ * everywhere, and never as a permission the caller lost (`CONTEXT.md`, **Refusal**).
+ */
+const sessionLapsedCommandMessage =
+  "Your session has expired, so this was not done. Sign in again and retry it; nothing has changed.";
 
 /** What is said about a value nothing here can read a reason from. */
 const unknownFailureMessage = "An unknown error occurred. This has been reported.";
@@ -35,6 +51,10 @@ const statedBy = (failure: unknown): string => getErrorMessage(failure) ?? noErr
  * is all that is left to state.
  */
 export const failureToEnqueue = (error: unknown): EnqueuedFailure => {
+  // Its own words are a list of scopes written for whoever holds the client registration.
+  if (classifyTransportFailure(error).kind === "token-refused") {
+    return { message: sessionLapsedCommandMessage, report: false, sessionLapsed: true };
+  }
   if (isAxiosError(error)) {
     return { message: statedBy(error), report: false };
   }

@@ -3,6 +3,7 @@ import { type ReactNode } from "react";
 import { type AlertColor, Box, LinearProgress, Typography } from "@mui/material";
 import { captureException } from "@sentry/nextjs";
 
+import { AuthButton } from "../components/auth/AuthButton";
 import { failureToEnqueue } from "../hooks/enqueuedFailure";
 import { showNotification } from "./sonner";
 
@@ -33,6 +34,26 @@ const sayings = (id?: string) => {
   const say = (severity: AlertColor) => (content: ReactNode) =>
     showNotification("feedback", { content, duration: lasting[severity], id, severity });
 
+  /**
+   * A command refused the token it carried: the session lapsed, and nothing about what it
+   * addressed is known to have changed. The sign-in that is the only way back is offered beside it,
+   * and it stays until that is taken or dismissed.
+   */
+  const sessionLapsed = (message: ReactNode) =>
+    showNotification("feedback", {
+      content: (
+        <>
+          {message}
+          <Box sx={{ mt: 0.5 }}>
+            <AuthButton color="inherit" mode="login" size="small" />
+          </Box>
+        </>
+      ),
+      duration: Infinity,
+      id,
+      severity: "warning",
+    });
+
   return {
     success: say("success"),
     info: say("info"),
@@ -40,17 +61,19 @@ const sayings = (id?: string) => {
     error: say("error"),
     /**
      * A failure the caller has no sentence of its own for. It is shown in the words the failure
-     * carries, and one nothing here can read is reported as a defect in this client.
+     * carries, and one nothing here can read is reported as a defect in this client. A refused
+     * token is stated as a lapsed session.
      */
     failure: (error: unknown) => {
-      const { message, report } = failureToEnqueue(error);
+      const { message, report, sessionLapsed: lapsed } = failureToEnqueue(error);
       if (report) {
         console.log("Logging error object from uncaught network error:");
         console.error(error);
         captureException(error);
       }
-      say("error")(message);
+      (lapsed ? sessionLapsed : say("error"))(message);
     },
+    sessionLapsed,
   };
 };
 

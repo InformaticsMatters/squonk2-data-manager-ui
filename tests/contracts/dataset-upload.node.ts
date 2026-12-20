@@ -367,6 +367,22 @@ test.describe("Dataset upload task classification", () => {
     }
   });
 
+  test("a refused token is a lapsed session, never a refusal in the scopes' own words", () => {
+    const tokenRefused = {
+      isAxiosError: true,
+      response: {
+        data: { error: "Provided token does not have the required scopes. Provided: []" },
+        status: 403,
+      },
+    };
+    expect(datasetUploadRequestFailure(tokenRefused)).toEqual({
+      kind: "request-failed",
+      reason:
+        "Your session has expired, so this file was not uploaded. Sign in again, then upload it again.",
+      sessionLapsed: true,
+    });
+  });
+
   test("an accepted request polls until the task answers", () => {
     expect(classifyDatasetUpload({ record: { kind: "accepted", taskId } })).toEqual({
       kind: "processing",

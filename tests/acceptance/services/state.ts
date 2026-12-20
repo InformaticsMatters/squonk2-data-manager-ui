@@ -111,6 +111,8 @@ export type ScenarioState = {
   datasetContentFailure?: 403 | 429 | 503;
   datasetFailure?: 429 | 503;
   datasetMutationFailure?: 403 | 503;
+  /** Which of the two answers a `403` dataset command is sending, where they differ. */
+  datasetMutationFailureReason?: "token-refused";
   /** A refused or failing directory listing, so a cleared listing and a stale one are told apart. */
   filesFailure?: 403 | 503;
   /** A refused or failing file change, so a rejection and a transport failure are told apart. */
@@ -236,6 +238,8 @@ export type ScenarioState = {
   /** How long the Data Manager holds a launch, so a launch in flight can be observed. */
   launchDelay?: number;
   addressedReadFailure?: 403 | 503;
+  /** Which of the two answers a `403` addressed read is sending, where they differ. */
+  addressedReadFailureReason?: "token-refused";
   semanticsFailure?: 503;
   taskFailure?: 503;
   unitsReadFailure?: 503;

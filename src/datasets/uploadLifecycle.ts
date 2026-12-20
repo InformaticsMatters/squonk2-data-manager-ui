@@ -10,7 +10,8 @@ import {
  *
  * The record is what the form itself owns, keyed by the file's own identity: the request it made,
  * and — once a task has settled — the answer it gave. Promoting a settled answer into the record is
- * what lets the poll stop without the file forgetting how it ended.
+ * what lets the poll stop without the file forgetting how it ended. A request whose token was
+ * refused is `sessionLapsed`, so signing in again is offered beside its reason.
  */
 export type DatasetUploadRecord =
   | { kind: "accepted"; taskId: string }
@@ -18,7 +19,7 @@ export type DatasetUploadRecord =
   | { kind: "processed"; taskId: string }
   | { kind: "processing-failed"; reason: string; taskId: string }
   | { kind: "processing-unknown"; reason: string; taskId: string }
-  | { kind: "request-failed"; reason: string }
+  | { kind: "request-failed"; reason: string; sessionLapsed?: true }
   | { kind: "sending"; progress: number };
 
 /**
@@ -93,6 +94,15 @@ export const datasetUploadRequestFailure = (error: unknown): DatasetUploadRecord
   if (isTransientTransportFailure(error)) {
     return { kind: "request-failed", reason: "This upload could not be sent. Retry this file." };
   }
+  // A refused token's own words are a list of scopes, and it says nothing about this upload.
+  if (failure.kind === "token-refused") {
+    return {
+      kind: "request-failed",
+      reason:
+        "Your session has expired, so this file was not uploaded. Sign in again, then upload it again.",
+      sessionLapsed: true,
+    };
+  }
   const reported =
     isAxiosError<{ error?: string }>(error) && typeof error.response?.data.error === "string"
       ? error.response.data.error
@@ -103,7 +113,7 @@ export const datasetUploadRequestFailure = (error: unknown): DatasetUploadRecord
   return {
     kind: "request-failed",
     reason:
-      failure.kind === "forbidden" || failure.kind === "token-refused"
+      failure.kind === "forbidden"
         ? "You are not allowed to upload a dataset to this unit."
         : "The Data Manager refused this upload.",
   };

@@ -71,12 +71,17 @@ const failureBody = (state: ScenarioState, status: number) => {
   return status === 429 ? state.fixtures.failures.rateLimited : state.fixtures.failures.serverError;
 };
 
-/** A single addressed organisation or unit read fails with the body its status describes. */
+/**
+ * A single addressed organisation or unit read fails with the body its status describes, or with
+ * the service's refusal of the token the request carried, which says nothing about the resource.
+ */
 const addressedReadFailure = (state: ScenarioState, response: ServerResponse) =>
   json(
     response,
     state.addressedReadFailure ?? 503,
-    failureBody(state, state.addressedReadFailure ?? 503),
+    state.addressedReadFailureReason === "token-refused"
+      ? state.fixtures.failures.tokenRefused
+      : failureBody(state, state.addressedReadFailure ?? 503),
   );
 
 const changeMembers = (users: { id: string }[], userId: string, add: boolean) => {

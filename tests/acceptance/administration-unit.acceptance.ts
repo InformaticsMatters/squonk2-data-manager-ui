@@ -332,6 +332,33 @@ test("a refused unit read replaces the page rather than degrading it", async ({
   await expect(page).toHaveURL(`${acceptanceUrls.app}${unitPath}/access`);
 });
 
+test("a lapsed session keeps the unit on screen and offers sign-in rather than claiming lost access", async ({
+  page,
+  request,
+}, testInfo) => {
+  const subject = subjectFor(testInfo);
+  await login(page, `${unitPath}/access`, testInfo);
+  await expect(page.getByLabel("Unit name")).toHaveValue("Acceptance Unit");
+
+  // The session lapses while the unit is on screen, and the next read of it — the one renaming it
+  // asks for — is refused the token it carried rather than refused the unit.
+  await request.post(
+    `${acceptanceUrls.control}/scenario/${subject}/addressed-read-failure?status=403&reason=token-refused`,
+  );
+  await page.getByLabel("Unit name").fill("Renamed Unit");
+  await page.getByRole("button", { name: "Update" }).click();
+
+  const lapsed = page.getByRole("alert").filter({ hasText: "Your session has expired" });
+  await expect(lapsed).toBeVisible();
+  await expect(lapsed.getByRole("button", { name: "Login" })).toBeVisible();
+  // The service refused the token, not the unit, so nothing about access to it is claimed.
+  await expect(page.getByText(/do not have access|no longer have permission/u)).toHaveCount(0);
+  await expect(page.getByText(/required scopes/u)).toHaveCount(0);
+  // What was loaded stays on screen beneath it.
+  await expect(page.getByLabel("Unit name")).toBeVisible();
+  await expect(page).toHaveURL(`${acceptanceUrls.app}${unitPath}/access`);
+});
+
 test("a transient unit read retries in place without changing scope", async ({
   page,
   request,

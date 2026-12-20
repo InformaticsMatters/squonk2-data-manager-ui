@@ -82,6 +82,22 @@ test.describe("enqueued failure", () => {
     );
   });
 
+  test("states a refused token as a lapsed session, whichever transport carried it", () => {
+    // The scopes it lists are written for whoever holds the client registration, and the
+    // permission they seem to name was never the caller's to lose: the session lapsed.
+    const body = {
+      detail: "Provided token does not have the required scopes. Provided: []; Required: ['x']",
+    };
+    for (const error of [axiosFailure(body, 403), fetchAnswer(body, 403)]) {
+      expect(failureToEnqueue(error)).toEqual({
+        message:
+          "Your session has expired, so this was not done. Sign in again and retry it; nothing has changed.",
+        report: false,
+        sessionLapsed: true,
+      });
+    }
+  });
+
   test("reports a successful Fetch answer, which is not a failure to describe", () => {
     // Nothing should hand a 2xx to the error presentation, so one arriving is the client at fault
     // rather than the service, and is the case reporting exists for.

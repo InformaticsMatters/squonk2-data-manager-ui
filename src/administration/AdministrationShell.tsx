@@ -5,6 +5,7 @@ import { useRouter } from "next/router";
 
 import { classifyTransportFailure } from "../api/runtime/classifyTransportFailure";
 import { useFamilyRoute } from "../application/FamilyRouteResolution";
+import { AuthButton } from "../components/auth/AuthButton";
 import { RetryIcon } from "../components/icons";
 import { SectionBoundary } from "../components/SectionBoundary";
 import { AdministrationRail, RAIL_MAX_HEIGHT, RAIL_WIDTH } from "./AdministrationRail";
@@ -32,14 +33,19 @@ export const SectionFailure = ({ error, retry }: { error: unknown; retry: () => 
   }, [asPath, retry]);
 
   const presentation = presentAdministrationFailure(classifyTransportFailure(error));
+  const retryAction = presentation.retryable ? (
+    <Button color="inherit" size="small" startIcon={<RetryIcon />} onClick={retry}>
+      Retry
+    </Button>
+  ) : undefined;
   return (
     <Alert
       action={
-        presentation.retryable ? (
-          <Button color="inherit" size="small" startIcon={<RetryIcon />} onClick={retry}>
-            Retry
-          </Button>
-        ) : undefined
+        presentation.sessionLapsed ? (
+          <AuthButton color="inherit" mode="login" size="small" />
+        ) : (
+          retryAction
+        )
       }
       severity={presentation.severity}
     >

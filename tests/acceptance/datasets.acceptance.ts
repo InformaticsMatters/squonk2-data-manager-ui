@@ -298,6 +298,38 @@ test("viewer absence, denial, and the removed legacy route never adopt another v
   );
 });
 
+test("a lapsed session during a dataset mutation offers sign-in rather than claiming lost permission", async ({
+  page,
+  request,
+}, testInfo) => {
+  const subject = subjectFor(testInfo);
+  const path = `datasets/${fixtureIds.dataset}/versions/1`;
+  await login(page, path, testInfo);
+  await expect(page.getByLabel("Select a version")).toHaveText("v1");
+
+  await request.post(
+    `${acceptanceUrls.control}/scenario/${subject}/dataset-mutation-failure?status=403&reason=token-refused`,
+  );
+  await page.getByRole("button", { name: "Add a new label" }).click();
+  await page.getByLabel("Name").fill("assay");
+  await page.getByLabel("Value").fill("validated");
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+
+  // The dataset dialog is modal, so the notification beside it is outside the accessibility tree
+  // while it is open and is found by what it says.
+  const lapsed = page
+    .locator("[data-sonner-toast]")
+    .filter({ hasText: "Your session has expired, so this was not done." });
+  await expect(lapsed).toBeVisible();
+  await expect(lapsed.getByText("Login", { exact: true })).toBeVisible();
+  await expect(page.getByText(/no longer have permission/u)).toHaveCount(0);
+  await expect(page.getByText(/required scopes/u)).toHaveCount(0);
+  // Nothing about the dataset was said, so what is on screen — and what was entered — stays.
+  await expect(page.getByLabel("Select a version")).toHaveText("v1");
+  await expect(page.getByLabel("Name")).toHaveValue("assay");
+  await expect(page).toHaveURL(`${acceptanceUrls.app}${path}`);
+});
+
 test("dataset mutations retain version scope and recover from authoritative rejection", async ({
   page,
   request,

@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 
 import {
   administrationMutationFailureMessage,
+  administrationReadIsAuthoritative,
   type AdministrationReadSubject,
   decideAdministrationReadFailure,
   presentAdministrationFailure,
@@ -217,25 +218,27 @@ test.describe("Administration read failures", () => {
   ];
 
   for (const body of tokenRefusals) {
-    test(`states a refused token as a refusal rather than as its own words: ${Object.keys(body).join(", ")}`, () => {
+    test(`states a refused token as a lapsed session, never as a refusal: ${Object.keys(body).join(", ")}`, () => {
       const failure = classifyTransportFailure(axiosFailure(403, body));
       expect(failure.kind).toBe("token-refused");
       expect(presentAdministrationFailure(failure)).toEqual({
-        message: "You do not have access to this Administration resource.",
+        message:
+          "Your session has expired, so this Administration data could not be read. Sign in again to see it; nothing about it has changed.",
         retryable: false,
+        sessionLapsed: true,
         severity: "warning",
       });
+      // It says nothing about the resource, so it is not the resource's answer and costs the
+      // screen nothing it had loaded.
+      expect(administrationReadIsAuthoritative(axiosFailure(403, body))).toBe(false);
     });
   }
 
-  test("a refused token reports a command as a refusal, and says what did not change", () => {
-    const message = administrationMutationFailureMessage(
-      axiosFailure(403, tokenRefusals[0]),
-      "rename",
-      "unit unit-00000000-0000-4000-8000-000000000002",
-    );
-    expect(message).not.toContain("scopes");
-    expect(message).toContain("The displayed resource has not changed.");
+  test("a refused token leaves a command to the shared lapsed-session presentation", () => {
+    const resource = "unit unit-00000000-0000-4000-8000-000000000002";
+    const refused = axiosFailure(403, tokenRefusals[0]);
+    expect(administrationMutationFailureMessage(refused, "rename", resource)).toBeUndefined();
+    expect(unitDeletionFailureMessage(refused, resource)).toBeUndefined();
   });
 
   // The useful half of a service message is the leading clause; the call chain behind it names a

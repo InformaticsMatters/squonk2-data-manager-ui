@@ -17,6 +17,7 @@ import dayjs from "dayjs";
 import utc from "dayjs/plugin/utc";
 import Link from "next/link";
 
+import { AuthButton } from "../components/auth/AuthButton";
 import { Chips } from "../components/Chips";
 import { DataTable, type DataTableFeatures } from "../components/DataTable";
 import { CheckIcon, CloseIcon, PersonIcon, ProjectIcon, RetryIcon } from "../components/icons";
@@ -273,7 +274,17 @@ const ReportBody = <TReport,>({
   return (
     <>
       {read.kind === "stale" ? (
-        <Alert action={retry} severity="warning" sx={{ mb: 2 }}>
+        <Alert
+          action={
+            presentAdministrationFailure(read.failure).sessionLapsed ? (
+              <AuthButton color="inherit" mode="login" size="small" />
+            ) : (
+              retry
+            )
+          }
+          severity="warning"
+          sx={{ mb: 2 }}
+        >
           This report could not be refreshed and may be out of date.{" "}
           {presentAdministrationFailure(read.failure).message}
         </Alert>

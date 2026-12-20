@@ -332,6 +332,19 @@ test.describe("Dataset attachment failure reporting", () => {
     );
   });
 
+  test("a refused token is a lapsed session rather than a refused attachment", () => {
+    const tokenRefused = {
+      isAxiosError: true,
+      response: {
+        data: { detail: "Provided token does not have the required scopes. Provided: []" },
+        status: 403,
+      },
+    };
+    expect(datasetAttachmentFailureMessage(tokenRefused, scope)).toBe(
+      `Your session has expired, so nothing was attached to Partner Project. Sign in again, then attach dataset ${scope.datasetId} version 1 again.`,
+    );
+  });
+
   test("a task that has not settled is never reported as work that did not happen", () => {
     // Polling stopped; the task did not. Claiming nothing was attached would state an outcome the
     // Data Manager has not reported, and the retry that follows resumes waiting on that same task.

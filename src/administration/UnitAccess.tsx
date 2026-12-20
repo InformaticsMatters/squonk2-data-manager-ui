@@ -134,14 +134,13 @@ const DeleteUnitAction = ({
             try {
               await commands.deleteUnit(unit.id, isPersonalUnit);
             } catch (error) {
-              feedback.fail(
-                unitDeletionFailureMessage(
-                  error,
-                  isPersonalUnit
-                    ? administrationResourceLabel.personalUnit
-                    : administrationResourceLabel.unit(unit.id),
-                ),
-              );
+              const resource = isPersonalUnit
+                ? administrationResourceLabel.personalUnit
+                : administrationResourceLabel.unit(unit.id);
+              const message = unitDeletionFailureMessage(error, resource);
+              message === undefined
+                ? feedback.report(error, "delete", resource)
+                : feedback.fail(message);
               throw error;
             }
             feedback.announce("Unit deleted");

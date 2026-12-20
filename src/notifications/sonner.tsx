@@ -16,6 +16,8 @@ export interface Notice {
   content: ReactNode;
   /** Milliseconds the notice stays on screen. */
   duration: number;
+  /** `false` for content that carries its own icon in place of the severity's. */
+  icon?: false;
   /** Showing a notice with the id of one still on screen replaces it in place. */
   id?: NoticeId;
   severity: AlertColor;
@@ -23,10 +25,11 @@ export interface Notice {
 
 const WIDTH = "400px";
 
-export const showNotice = (region: Region, { content, duration, id, severity }: Notice) =>
+export const showNotice = (region: Region, { content, duration, icon, id, severity }: Notice) =>
   toast.custom(
     (toastId) => (
       <Alert
+        icon={icon}
         severity={severity}
         sx={{
           bgcolor: "background.paper",

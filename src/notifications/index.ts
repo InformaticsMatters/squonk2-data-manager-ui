@@ -57,6 +57,8 @@ export const eventNotices = {
     showNotice("event-notices", {
       content,
       duration: hasAction ? EVENT_WITH_ACTION_MS : EVENT_MS,
+      // An event names its own kind with its own icon.
+      icon: false,
       severity: "info",
     }),
   /**

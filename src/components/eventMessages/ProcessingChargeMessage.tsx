@@ -1,11 +1,11 @@
 import { ProductDetailType, type ProductDmProjectTier } from "@/api/account-server";
 import { type getProduct, useGetProduct } from "@/api/account-server/product";
 
-import { Link, Typography } from "@mui/material";
+import { Link } from "@mui/material";
 
 import { formatCoins } from "../../utils/app/coins";
 import { projectURL } from "../../utils/app/routes";
-import { ProcessingIcon, ProjectIcon } from "../icons";
+import { ProjectIcon } from "../icons";
 
 type Product = Awaited<ReturnType<typeof getProduct>>["product"];
 
@@ -25,38 +25,32 @@ export interface ProcessingChargeMessageProps {
   product: string;
 }
 
+/** What a processing charge said, as one sentence naming the project it was charged to. */
 export const ProcessingChargeMessage = ({ coins, product }: ProcessingChargeMessageProps) => {
   const { data: productData } = useGetProduct(product, {
     query: { select: (data) => data.product },
   });
+  const claim = isProductDmProjectTier(productData) ? productData.claim : undefined;
 
-  if (productData && isProductDmProjectTier(productData) && productData.claim) {
-    return (
-      <div>
-        <Typography
-          component="h5"
-          sx={{ alignItems: "center", display: "flex", gap: 1 }}
-          variant="h5"
-        >
-          <ProcessingIcon />
-          Processing Charge
-        </Typography>
-
-        <Typography sx={{ lineHeight: 2 }}>
-          Charge of {formatCoins(coins)} applied to{" "}
-          <Link
-            color="info"
-            href={projectURL(productData.claim.id)}
-            rel="noreferrer"
-            sx={{ fontWeight: 600 }}
-            target="_blank"
-            underline="always"
-          >
-            <ProjectIcon fontSize="small" sx={{ mr: 0.5, verticalAlign: "text-bottom" }} />
-            {productData.claim.name}
-          </Link>
-        </Typography>
-      </div>
-    );
+  if (!claim) {
+    return <>Charge of {formatCoins(coins)} applied.</>;
   }
+
+  return (
+    <>
+      Charge of {formatCoins(coins)} applied to{" "}
+      <Link
+        color="info"
+        href={projectURL(claim.id)}
+        rel="noreferrer"
+        sx={{ fontWeight: 600 }}
+        target="_blank"
+        underline="always"
+      >
+        <ProjectIcon fontSize="small" sx={{ mr: 0.5, verticalAlign: "text-bottom" }} />
+        {claim.name}
+      </Link>
+      .
+    </>
+  );
 };

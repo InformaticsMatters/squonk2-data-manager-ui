@@ -1,3 +1,20 @@
+# [7.8.0-dev.1](https://github.com/InformaticsMatters/squonk2-data-manager-ui/compare/7.7.0...7.8.0-dev.1) (2026-12-20)
+
+
+### Bug Fixes
+
+* **event-stream:** hide event notices only while the sidebar is on screen ([60ec73d](https://github.com/InformaticsMatters/squonk2-data-manager-ui/commit/60ec73d681065f377ecf8dc954ec2b263e928369))
+* **notifications:** address review findings ([e1af0fe](https://github.com/InformaticsMatters/squonk2-data-manager-ui/commit/e1af0fe74c1aa5a9d1d2b50d2a1aa235045c03e4))
+
+
+### Features
+
+* **datasets:** show progress while deleting several dataset versions at once ([9af50a9](https://github.com/InformaticsMatters/squonk2-data-manager-ui/commit/9af50a9582979241431fbc39550135016e74e2b7))
+* **event-stream:** give event notices and sidebar rows one compact layout ([4cc49b7](https://github.com/InformaticsMatters/squonk2-data-manager-ui/commit/4cc49b78804de2611ea54fbd4884448ac294638c))
+* **event-stream:** only notify about the connection when it is lost or comes back ([03efc55](https://github.com/InformaticsMatters/squonk2-data-manager-ui/commit/03efc55aaaf65ad264246cda6e17654245ed4282)), closes [#1984](https://github.com/InformaticsMatters/squonk2-data-manager-ui/issues/1984)
+* **notifications:** time notices by severity and let every one be dismissed ([c4ebbb1](https://github.com/InformaticsMatters/squonk2-data-manager-ui/commit/c4ebbb1968b43d2003939972d80977ced6f4b9ba))
+* **projects:** show upload progress for each file uploaded to a project ([8969cf0](https://github.com/InformaticsMatters/squonk2-data-manager-ui/commit/8969cf018b8d2d79ec7d278aba3d564f6a53f82e)), closes [#2120](https://github.com/InformaticsMatters/squonk2-data-manager-ui/issues/2120)
+
 # [7.7.0](https://github.com/InformaticsMatters/squonk2-data-manager-ui/compare/7.6.0...7.7.0) (2026-12-19)
 
 

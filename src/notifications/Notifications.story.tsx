@@ -33,6 +33,9 @@ export const Progress = () => {
         Start
       </Button>
       <Button onClick={() => operation.current?.update(0.42)}>Advance</Button>
+      <Button onClick={() => operation.current?.update(0.5, "Uploading data.sdf, half way")}>
+        Retell
+      </Button>
       <Button onClick={() => operation.current?.success("data.sdf was uploaded.")}>Finish</Button>
       <Notifications />
     </AppScaffold>

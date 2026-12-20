@@ -107,4 +107,14 @@ test.describe("progress", () => {
     await component.getByRole("button", { name: "Finish" }).click();
     await expect(feedback.getByRole("alert")).toHaveText("data.sdf was uploaded.");
   });
+
+  test("can say what it is doing now as it goes", async ({ mount, page }) => {
+    const component = await mount(progressStory);
+    const feedback = page.getByRole("region", { name: /^Feedback/u });
+
+    await component.getByRole("button", { name: "Start" }).click();
+    await component.getByRole("button", { name: "Retell" }).click();
+    await expect(feedback.getByText("Uploading data.sdf, half way")).toBeVisible();
+    await expect(feedback.getByText("50 %")).toBeVisible();
+  });
 });

@@ -31,12 +31,21 @@ export const BulkDeleteButton = ({ selectedDatasets }: BulkDeleteButtonProps) =>
   const sortedUndeletableDatasets = useSortUndeletableDatasets(undeletableDatasets);
 
   const deleteSelectedDatasets = async () => {
-    const reasons: unknown[] = [];
     const orderedDatasets = deletableDatasets.toSorted(
       (left, right) =>
         left.dataset_id.localeCompare(right.dataset_id) || right.version - left.version,
     );
-    for (const dataset of orderedDatasets) {
+    if (orderedDatasets.length === 0) {
+      feedback.warning("No selected dataset versions are available for deletion");
+      return;
+    }
+
+    const total = orderedDatasets.length;
+    const deleting = (done: number) => `Deleting ${done + 1} of ${total} dataset versions`;
+    const operation = feedback.progress(deleting(0));
+    const reasons: unknown[] = [];
+    for (const [done, dataset] of orderedDatasets.entries()) {
+      operation.update(done / total, deleting(done));
       try {
         await deleteVersion(dataset.dataset_id, dataset.version);
       } catch (error) {
@@ -45,11 +54,9 @@ export const BulkDeleteButton = ({ selectedDatasets }: BulkDeleteButtonProps) =>
     }
 
     if (reasons.length > 0) {
-      feedback.warning(`${reasons.length} dataset(s) could not be deleted`);
-    } else if (orderedDatasets.length === 0) {
-      feedback.warning("No selected dataset versions are available for deletion");
+      operation.warning(`${reasons.length} dataset(s) could not be deleted`);
     } else {
-      feedback.success("Datasets deleted successfully");
+      operation.success("Datasets deleted successfully");
     }
   };
 

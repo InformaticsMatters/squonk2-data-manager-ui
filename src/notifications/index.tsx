@@ -82,9 +82,10 @@ export const feedback = {
     operations += 1;
     const id = `operation-${operations}`;
     let hidden = false;
+    let told = text;
     const show = (fraction: number) =>
       showNotice("feedback", {
-        content: <ProgressNotice fraction={fraction} text={text} />,
+        content: <ProgressNotice fraction={fraction} text={told} />,
         duration: Infinity,
         id,
         onDismiss: () => {
@@ -96,8 +97,9 @@ export const feedback = {
 
     return {
       ...sayings(id),
-      /** How far the operation has got, from 0 to 1. */
-      update: (fraction: number) => {
+      /** How far the operation has got, from 0 to 1, and what it is doing now if that changed. */
+      update: (fraction: number, now?: ReactNode) => {
+        told = now ?? told;
         if (!hidden) {
           show(fraction);
         }

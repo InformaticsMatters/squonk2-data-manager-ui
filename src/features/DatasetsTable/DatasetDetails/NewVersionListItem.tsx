@@ -21,7 +21,7 @@ import { useDatasetUploadCommands } from "../../../datasets/useDatasetUploadComm
 import { useDatasetUploadState } from "../../../datasets/useDatasetUploadState";
 import { useDatasetVersionBilling } from "../../../datasets/useDatasetVersionBilling";
 import { versionUploadInput } from "../../../datasets/versionBilling";
-import { useEnqueueError } from "../../../hooks/useEnqueueStackError";
+import { feedback } from "../../../notifications";
 import { DatasetUploadProgress } from "../../DatasetUpload/DatasetUploadProgress";
 import { InheritedBillingUnitField } from "../../DatasetUpload/InheritedBillingUnitField";
 
@@ -78,7 +78,6 @@ export const NewVersionListItem = ({
 
   const inherited = useDatasetVersionBilling(dataset.dataset_id);
   const { refreshDatasets, send: sendUpload } = useDatasetUploadCommands();
-  const { enqueueError } = useEnqueueError();
 
   const onSettled = useCallback(
     (_uploadId: string, settled: DatasetUploadRecord) => {
@@ -132,7 +131,7 @@ export const NewVersionListItem = ({
     );
     setRecord(settled);
     if (settled.kind === "request-failed") {
-      enqueueError(settled.reason);
+      feedback.failure(settled.reason);
     }
   };
 

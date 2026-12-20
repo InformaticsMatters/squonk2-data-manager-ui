@@ -1,6 +1,6 @@
 import { Button } from "@mui/material";
 
-import { useEnqueueError } from "../../hooks/useEnqueueStackError";
+import { feedback } from "../../notifications";
 import { capabilityIsEnabled, type ProjectCapability } from "../../projects/capabilities";
 import { useResultCommands } from "../../projects/useResultCommands";
 import {
@@ -40,7 +40,6 @@ export const WorkflowLifecycleButton = ({
   onDeleted,
 }: WorkflowLifecycleButtonProps) => {
   const commands = useResultCommands();
-  const { enqueueError, enqueueSnackbar } = useEnqueueError();
 
   const action = resultWorkflowLifecycleAction(lifecycle);
   // Only a workflow that accounted for having finished offers to be deleted. Anything else names
@@ -59,14 +58,12 @@ export const WorkflowLifecycleButton = ({
       onDelete={async () => {
         try {
           await commands.endRunningWorkflow(projectId, runningWorkflowId, done);
-          enqueueSnackbar(`Workflow has been ${done ? "deleted" : "stopped"}`, {
-            variant: "success",
-          });
+          feedback.success(`Workflow has been ${done ? "deleted" : "stopped"}`);
           if (done) {
             onDeleted?.();
           }
         } catch (error) {
-          enqueueError(error);
+          feedback.failure(error);
         }
       }}
     >

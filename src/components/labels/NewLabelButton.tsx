@@ -7,7 +7,7 @@ import { type DatasetCapability } from "../../datasets/capabilities";
 import { datasetMutationFailureMessage } from "../../datasets/mutations";
 import { useDatasetCommands } from "../../datasets/useDatasetCommands";
 import { type TableDataset } from "../../features/DatasetsTable";
-import { useEnqueueError } from "../../hooks/useEnqueueStackError";
+import { feedback } from "../../notifications";
 import { AddIcon } from "../icons";
 
 export interface NewLabelButtonProps {
@@ -21,7 +21,6 @@ export interface NewLabelButtonProps {
 
 export const NewLabelButton = ({ datasetId, datasetVersion, capability }: NewLabelButtonProps) => {
   const { addLabel, isLabelPending } = useDatasetCommands();
-  const { enqueueError, enqueueSnackbar } = useEnqueueError();
 
   const popupState = usePopupState({ variant: "popover", popupId: `add-label-${datasetId}` });
 
@@ -51,7 +50,7 @@ export const NewLabelButton = ({ datasetId, datasetVersion, capability }: NewLab
           datasetId,
           datasetVersion,
         );
-        message ? enqueueSnackbar(message, { variant: "error" }) : enqueueError(error);
+        message ? feedback.error(message) : feedback.failure(error);
       }
     },
   });

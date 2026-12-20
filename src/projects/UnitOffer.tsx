@@ -2,14 +2,13 @@ import { useState } from "react";
 
 import { Stack, TextField } from "@mui/material";
 import { useForm, useStore } from "@tanstack/react-form";
-import { useSnackbar } from "notistack";
 import { z } from "zod/mini";
 
 import { AddIcon, PersonalUnitIcon, UnitIcon } from "../components/icons";
 import { ModalWrapper } from "../components/modals/ModalWrapper";
-import { useEnqueueError } from "../hooks/useEnqueueStackError";
 import { useCreateUnitCommand } from "../hooks/useUnitCommands";
 import { useUnitCreationFacts } from "../hooks/useUnitCreationFacts";
+import { feedback } from "../notifications";
 import { type ProjectCapability } from "./capabilities";
 import { CapabilityButton } from "./CapabilityButton";
 import { unitCreationFailureReason } from "./failures";
@@ -109,7 +108,6 @@ const NamedUnitOffer = ({
   reserveReason: boolean;
 }) => {
   const createUnit = useCreateUnitCommand();
-  const { enqueueError, enqueueSnackbar } = useEnqueueError();
   const [open, setOpen] = useState(false);
   const [isPending, setIsPending] = useState(false);
 
@@ -118,10 +116,10 @@ const NamedUnitOffer = ({
     try {
       await createUnit(organisationId, name);
       setOpen(false);
-      enqueueSnackbar(`Unit ${name} created`, { variant: "success" });
+      feedback.success(`Unit ${name} created`);
     } catch (error) {
       const reason = unitCreationFailureReason(error);
-      reason ? enqueueSnackbar(reason, { variant: "error" }) : enqueueError(error);
+      reason ? feedback.error(reason) : feedback.failure(error);
     }
     setIsPending(false);
   };
@@ -157,17 +155,15 @@ const PersonalUnitOffer = ({
   reserveReason: boolean;
 }) => {
   const { createPersonalUnit, state } = usePersonalUnitCreation();
-  const { enqueueSnackbar } = useSnackbar();
 
   const create = async () => {
     const outcome = await createPersonalUnit();
     if (outcome.kind === "failed") {
-      enqueueSnackbar(outcome.reason, { variant: "error" });
+      feedback.error(outcome.reason);
       return;
     }
-    enqueueSnackbar(
+    feedback.success(
       outcome.unit ? `Personal unit ${outcome.unit.name} created` : "Personal unit created",
-      { variant: "success" },
     );
   };
 

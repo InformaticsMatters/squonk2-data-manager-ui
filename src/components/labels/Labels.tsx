@@ -6,7 +6,7 @@ import { type DatasetCapability } from "../../datasets/capabilities";
 import { datasetMutationFailureMessage } from "../../datasets/mutations";
 import { useDatasetCommands } from "../../datasets/useDatasetCommands";
 import { type TableDataset } from "../../features/DatasetsTable";
-import { useEnqueueError } from "../../hooks/useEnqueueStackError";
+import { feedback } from "../../notifications";
 import { LabelChip } from "./LabelChip";
 
 export interface LabelsProps {
@@ -28,8 +28,6 @@ export const Labels = ({ datasetId, datasetVersion, capability }: LabelsProps) =
   const labels = Object.entries((datasetVersion.labels ?? {}) as Record<string, string[] | string>);
   const { removeLabel } = useDatasetCommands();
 
-  const { enqueueError, enqueueSnackbar } = useEnqueueError();
-
   if (labels.length === 0) {
     return (
       <Typography sx={{ display: "inline" }} variant="body2">
@@ -48,7 +46,7 @@ export const Labels = ({ datasetId, datasetVersion, capability }: LabelsProps) =
         datasetId,
         datasetVersion.version,
       );
-      message ? enqueueSnackbar(message, { variant: "error" }) : enqueueError(error);
+      message ? feedback.error(message) : feedback.failure(error);
     }
   };
 

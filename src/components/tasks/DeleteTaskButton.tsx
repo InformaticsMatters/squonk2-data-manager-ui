@@ -1,6 +1,6 @@
 import { Button } from "@mui/material";
 
-import { useEnqueueError } from "../../hooks/useEnqueueStackError";
+import { feedback } from "../../notifications";
 import { capabilityIsEnabled, type ProjectCapability } from "../../projects/capabilities";
 import { useResultCommands } from "../../projects/useResultCommands";
 import { DeleteIcon } from "../icons";
@@ -31,7 +31,6 @@ export const DeleteTaskButton = ({
   onDeleted,
 }: DeleteTaskButtonProps) => {
   const commands = useResultCommands();
-  const { enqueueError, enqueueSnackbar } = useEnqueueError();
 
   return (
     <WarningDeleteButton
@@ -41,10 +40,10 @@ export const DeleteTaskButton = ({
       onDelete={async () => {
         try {
           await commands.deleteResultTask(projectId, taskId);
-          enqueueSnackbar("Task successfully deleted", { variant: "success" });
+          feedback.success("Task successfully deleted");
           onDeleted?.();
         } catch (error) {
-          enqueueError(error);
+          feedback.failure(error);
         }
       }}
     >

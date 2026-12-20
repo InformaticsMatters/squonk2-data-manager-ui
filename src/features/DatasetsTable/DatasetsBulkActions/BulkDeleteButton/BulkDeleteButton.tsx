@@ -3,7 +3,7 @@ import { IconButton, List, ListItem, ListItemText, Typography } from "@mui/mater
 import { DeleteIcon } from "../../../../components/icons";
 import { WarningDeleteButton } from "../../../../components/WarningDeleteButton";
 import { useDatasetCommands } from "../../../../datasets/useDatasetCommands";
-import { useEnqueueError } from "../../../../hooks/useEnqueueStackError";
+import { feedback } from "../../../../notifications";
 import { type TableDataset, type TableDatasetSubRow } from "../..";
 import { useFilterDeletableDatasets } from "./useFilterDeletableDatasets";
 import { useSortUndeletableDatasets } from "./useSortUndeletableDatasets";
@@ -30,8 +30,6 @@ export const BulkDeleteButton = ({ selectedDatasets }: BulkDeleteButtonProps) =>
   const { deletableDatasets, undeletableDatasets } = useFilterDeletableDatasets(selectedDatasets);
   const sortedUndeletableDatasets = useSortUndeletableDatasets(undeletableDatasets);
 
-  const { enqueueSnackbar } = useEnqueueError();
-
   const deleteSelectedDatasets = async () => {
     const reasons: unknown[] = [];
     const orderedDatasets = deletableDatasets.toSorted(
@@ -47,13 +45,11 @@ export const BulkDeleteButton = ({ selectedDatasets }: BulkDeleteButtonProps) =>
     }
 
     if (reasons.length > 0) {
-      enqueueSnackbar(`${reasons.length} dataset(s) could not be deleted`, { variant: "warning" });
+      feedback.warning(`${reasons.length} dataset(s) could not be deleted`);
     } else if (orderedDatasets.length === 0) {
-      enqueueSnackbar("No selected dataset versions are available for deletion", {
-        variant: "warning",
-      });
+      feedback.warning("No selected dataset versions are available for deletion");
     } else {
-      enqueueSnackbar("Datasets deleted successfully", { variant: "success" });
+      feedback.success("Datasets deleted successfully");
     }
   };
 

@@ -2,7 +2,7 @@ import { useState } from "react";
 
 import { Button, Tooltip } from "@mui/material";
 
-import { useEnqueueError } from "../../hooks/useEnqueueStackError";
+import { feedback } from "../../notifications";
 import { capabilityIsEnabled, type ProjectCapability } from "../../projects/capabilities";
 import { useResultCommands } from "../../projects/useResultCommands";
 import { settle } from "../../utils/app/settle";
@@ -36,7 +36,6 @@ export const ArchiveInstance = ({
   projectId,
 }: ArchiveInstanceProps) => {
   const commands = useResultCommands();
-  const { enqueueError, enqueueSnackbar } = useEnqueueError();
   const [archiving, setArchiving] = useState(false);
 
   const archiveInstance = async () => {
@@ -44,11 +43,9 @@ export const ArchiveInstance = ({
     const outcome = await settle(() => commands.archiveInstance(projectId, instanceId, !archived));
     setArchiving(false);
     if (outcome.ok) {
-      enqueueSnackbar(`Instance has been ${archived ? "unarchived" : "archived"}`, {
-        variant: "success",
-      });
+      feedback.success(`Instance has been ${archived ? "unarchived" : "archived"}`);
     } else {
-      enqueueError(outcome.error);
+      feedback.failure(outcome.error);
     }
   };
 

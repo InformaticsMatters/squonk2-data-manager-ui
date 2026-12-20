@@ -10,7 +10,7 @@ import {
   datasetMutationFailureMessage,
 } from "../../../../datasets/mutations";
 import { useDatasetCommands } from "../../../../datasets/useDatasetCommands";
-import { useEnqueueError } from "../../../../hooks/useEnqueueStackError";
+import { feedback } from "../../../../notifications";
 
 export interface DeleteDatasetProps {
   /**
@@ -38,7 +38,6 @@ export const DeleteDatasetListItem = ({
   capability,
 }: DeleteDatasetProps) => {
   const { deleteVersion } = useDatasetCommands();
-  const { enqueueError, enqueueSnackbar } = useEnqueueError();
 
   return (
     <WarningDeleteButton
@@ -49,7 +48,7 @@ export const DeleteDatasetListItem = ({
       onDelete={async () => {
         try {
           const { nextVersion } = await deleteVersion(datasetId, version.version);
-          enqueueSnackbar("Dataset version deleted", { variant: "success" });
+          feedback.success("Dataset version deleted");
           onDeleted(nextVersion);
         } catch (error) {
           const message = datasetMutationFailureMessage(
@@ -58,7 +57,7 @@ export const DeleteDatasetListItem = ({
             datasetId,
             version.version,
           );
-          message ? enqueueSnackbar(message, { variant: "error" }) : enqueueError(error);
+          message ? feedback.error(message) : feedback.failure(error);
           throw error;
         }
       }}

@@ -1,4 +1,4 @@
-import { useEnqueueError } from "../hooks/useEnqueueStackError";
+import { feedback } from "../notifications";
 import { administrationMutationFailureMessage } from "./failures";
 
 /**
@@ -7,15 +7,14 @@ import { administrationMutationFailureMessage } from "./failures";
  * classify falls through to the shared error presentation.
  */
 export const useAdministrationCommandFeedback = () => {
-  const { enqueueError, enqueueSnackbar } = useEnqueueError();
   return {
-    announce: (message: string) => enqueueSnackbar(message, { variant: "success" }),
+    announce: feedback.success,
     /** States an already-composed failure, for a command whose rejection it explains for itself. */
-    fail: (message: string) => enqueueSnackbar(message, { variant: "error" }),
+    fail: feedback.error,
     report: (error: unknown, action: string, resource: string) => {
       const message = administrationMutationFailureMessage(error, action, resource);
-      message ? enqueueSnackbar(message, { variant: "error" }) : enqueueError(error);
+      message ? feedback.error(message) : feedback.failure(error);
     },
-    warn: (message: string) => enqueueSnackbar(message, { variant: "warning" }),
+    warn: feedback.warning,
   };
 };

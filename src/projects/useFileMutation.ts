@@ -1,7 +1,6 @@
 import { useState } from "react";
 
-import { useSnackbar } from "notistack";
-
+import { feedback } from "../notifications";
 import { classifyProjectCommandFailure } from "./failures";
 import { type FileCommandOutcome, fileOutcomeMessage } from "./fileMutations";
 
@@ -13,7 +12,6 @@ import { type FileCommandOutcome, fileOutcomeMessage } from "./fileMutations";
  * the control usable, so the next step is always available without leaving the directory.
  */
 export const useFileMutation = () => {
-  const { enqueueSnackbar } = useSnackbar();
   const [isPending, setIsPending] = useState(false);
 
   const run = async (
@@ -24,16 +22,15 @@ export const useFileMutation = () => {
     setIsPending(true);
     try {
       const outcome = await command();
-      enqueueSnackbar(fileOutcomeMessage(outcome), {
-        variant: outcome.kind === "unchanged" ? "info" : "success",
-      });
+      const message = fileOutcomeMessage(outcome);
+      outcome.kind === "unchanged" ? feedback.info(message) : feedback.success(message);
     } catch (error) {
       // Every failure is classified into the one sentence the caller shows, so a rejected command
       // is never also answered by the shared error presentation somewhere else on the page.
       const failure = classifyProjectCommandFailure(error, action, subject);
-      enqueueSnackbar(failure.message, {
-        variant: failure.kind === "rejected" ? "warning" : "error",
-      });
+      failure.kind === "rejected"
+        ? feedback.warning(failure.message)
+        : feedback.error(failure.message);
     }
     setIsPending(false);
   };

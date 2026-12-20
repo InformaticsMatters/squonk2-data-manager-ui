@@ -6,8 +6,8 @@ import { ManageUsers } from "../../../../components/ManageUsers";
 import { type DatasetCapability } from "../../../../datasets/capabilities";
 import { datasetMutationFailureMessage } from "../../../../datasets/mutations";
 import { useDatasetCommands } from "../../../../datasets/useDatasetCommands";
-import { useEnqueueError } from "../../../../hooks/useEnqueueStackError";
 import { useKeycloakUser } from "../../../../hooks/useKeycloakUser";
+import { feedback } from "../../../../notifications";
 
 export interface ManageDatasetEditorsSectionProps {
   /**
@@ -35,8 +35,6 @@ export const ManageDatasetEditorsSection = ({
   const [isLoading, setIsLoading] = useState(false);
   const [editorInput, setEditorInput] = useState("");
 
-  const { enqueueError, enqueueSnackbar } = useEnqueueError();
-
   return (
     <ManageUsers
       disabled={capability.status !== "enabled"}
@@ -50,11 +48,11 @@ export const ManageDatasetEditorsSection = ({
         setIsLoading(true);
         const username = changedUser;
         if (username === undefined) {
-          enqueueSnackbar("Username doesn't exist", { variant: "warning" });
+          feedback.warning("Username doesn't exist");
         } else {
           try {
             await commands.removeEditor(dataset.dataset_id, username);
-            enqueueSnackbar(`User ${username} removed successfully`, { variant: "success" });
+            feedback.success(`User ${username} removed successfully`);
           } catch (error) {
             const message = datasetMutationFailureMessage(
               error,
@@ -62,7 +60,7 @@ export const ManageDatasetEditorsSection = ({
               dataset.dataset_id,
               version.version,
             );
-            message ? enqueueSnackbar(message, { variant: "error" }) : enqueueError(error);
+            message ? feedback.error(message) : feedback.failure(error);
           }
         }
 
@@ -73,12 +71,12 @@ export const ManageDatasetEditorsSection = ({
         const username = changedUser;
         setEditorInput(username ?? "");
         if (username === undefined) {
-          enqueueSnackbar("Username doesn't exist", { variant: "warning" });
+          feedback.warning("Username doesn't exist");
         } else {
           try {
             await commands.addEditor(dataset.dataset_id, username);
             setEditorInput("");
-            enqueueSnackbar(`User ${username} added successfully`, { variant: "success" });
+            feedback.success(`User ${username} added successfully`);
           } catch (error) {
             const message = datasetMutationFailureMessage(
               error,
@@ -86,7 +84,7 @@ export const ManageDatasetEditorsSection = ({
               dataset.dataset_id,
               version.version,
             );
-            message ? enqueueSnackbar(message, { variant: "error" }) : enqueueError(error);
+            message ? feedback.error(message) : feedback.failure(error);
           }
         }
 

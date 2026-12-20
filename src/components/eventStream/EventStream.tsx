@@ -6,9 +6,9 @@ import { useCreateEventStream, useGetEventStream } from "@/api/account-server/ev
 import dayjs from "dayjs";
 import utc from "dayjs/plugin/utc";
 import { useAtom, useAtomValue } from "jotai";
-import { useSnackbar } from "notistack";
 
 import { useASAuthorizationStatus } from "../../hooks/useIsAuthorized";
+import { eventNotices } from "../../notifications";
 import { getMessageFromEvent } from "../../protobuf/protobuf";
 import {
   eventStreamEnabledAtom,
@@ -86,7 +86,6 @@ export const EventStream = () => {
   // The address of a stream this component has just created, held only until the read below reports
   // the same stream for itself.
   const [createdLocation, setCreatedLocation] = useState<string | null>(null);
-  const { enqueueSnackbar } = useSnackbar();
   const isSidebarOpen = useAtomValue(eventStreamSidebarOpenAtom);
   const { incrementCount } = useUnreadEventCount();
   const asRole = useASAuthorizationStatus();
@@ -117,37 +116,24 @@ export const EventStream = () => {
         const isDocked = isSidebarOpen;
 
         if (!isDocked) {
-          enqueueSnackbar(<EventMessage message={message} />, {
-            variant: "default",
-            anchorOrigin: { horizontal: "right", vertical: "bottom" },
-            autoHideDuration: 10_000,
-          });
+          eventNotices.event(<EventMessage message={message} />);
         }
         incrementCount();
       }
     },
-    [enqueueSnackbar, incrementCount, addEvent, isEventNewerThanSession, isSidebarOpen],
+    [incrementCount, addEvent, isEventNewerThanSession, isSidebarOpen],
   );
 
   const handleWebSocketOpen = useCallback(() => {
     logWebSocketOpen();
-    enqueueSnackbar("Connected to event stream", {
-      variant: "success",
-      anchorOrigin: { horizontal: "right", vertical: "bottom" },
-    });
-  }, [enqueueSnackbar]);
+    eventNotices.connection("success", "Connected to event stream");
+  }, []);
 
-  const handleWebSocketClose = useCallback(
-    (event: CloseEvent) => {
-      logWebSocketClose(event);
+  const handleWebSocketClose = useCallback((event: CloseEvent) => {
+    logWebSocketClose(event);
 
-      enqueueSnackbar(eventStreamCloseMessage(event), {
-        variant: event.wasClean ? "info" : "warning",
-        anchorOrigin: { horizontal: "right", vertical: "bottom" },
-      });
-    },
-    [enqueueSnackbar],
-  );
+    eventNotices.connection(event.wasClean ? "info" : "warning", eventStreamCloseMessage(event));
+  }, []);
 
   const handleWebSocketError = useCallback((error: Event) => {
     logWebSocketError(error);

@@ -350,7 +350,7 @@ test.describe("Project mutation ownership", () => {
     // the same failure to the shared error presentation and report it a second time elsewhere.
     const screen = readFileSync(path.join(root, "projects/ProjectManageActions.tsx"), "utf8");
     expect(screen).toContain("classifyProjectCommandFailure");
-    expect(screen).not.toMatch(/enqueueError|enqueueSnackbar/u);
+    expect(screen).not.toMatch(/\bfeedback\.\w+\(/u);
   });
 
   test("Manage is the only screen that changes project privacy or membership", () => {

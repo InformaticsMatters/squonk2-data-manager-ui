@@ -38,7 +38,7 @@ export const EventMessage = ({ message }: { message: ChargeMessage }) => {
     <Box sx={{ display: "flex", gap: 1.5 }}>
       <Box sx={{ color: "info.main", display: "flex", pt: 0.25 }}>{icon}</Box>
       <Box sx={{ minWidth: 0 }}>
-        <Typography component="h3" variant="subtitle2">
+        <Typography component="p" variant="subtitle2">
           {title}
         </Typography>
         <Typography variant="body2">

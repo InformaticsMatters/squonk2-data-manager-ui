@@ -85,7 +85,7 @@ const buildWebSocketUrl = (location: string): string => {
 };
 
 /**
- * Manages WebSocket connection for event stream and displays toast notifications
+ * Manages the event stream's WebSocket connection and announces what it says as event notices
  */
 export const EventStream = () => {
   const isEventStreamInstalled = useIsEventStreamInstalled();
@@ -119,7 +119,7 @@ export const EventStream = () => {
 
       if (
         message &&
-        addEvent(message) && // Only show toast for events newer than session start
+        addEvent(message) && // Only announce events newer than session start
         isEventNewerThanSession(message)
       ) {
         // The sidebar already shows every event it is open on.

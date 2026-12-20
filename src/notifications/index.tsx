@@ -4,7 +4,7 @@ import { type AlertColor, Box, LinearProgress, Typography } from "@mui/material"
 import { captureException } from "@sentry/nextjs";
 
 import { failureToEnqueue } from "../hooks/enqueuedFailure";
-import { type NoticeId, showNotice } from "./sonner";
+import { showNotification } from "./sonner";
 
 /**
  * Notifications, in the two kinds `CONTEXT.md` names. **Feedback** answers what the caller just did
@@ -13,7 +13,7 @@ import { type NoticeId, showNotice } from "./sonner";
  */
 
 /**
- * How long a notice stays, by how much it matters. Good news needs only a glance; a warning needs
+ * How long feedback stays, by how much it matters. Good news needs only a glance; a warning needs
  * reading; a failure stays until it is dismissed, because whoever it was meant for may have looked
  * away. Hovering pauses every timer.
  */
@@ -28,10 +28,10 @@ const lasting: Record<AlertColor, number> = {
 const EVENT_MS = 6000;
 const EVENT_WITH_ACTION_MS = 10_000;
 
-/** Feedback in each severity, each optionally replacing the notice with the given id. */
-const sayings = (id?: NoticeId) => {
+/** Feedback in each severity, each optionally replacing the feedback with the given id. */
+const sayings = (id?: string) => {
   const say = (severity: AlertColor) => (content: ReactNode) =>
-    showNotice("feedback", { content, duration: lasting[severity], id, severity });
+    showNotification("feedback", { content, duration: lasting[severity], id, severity });
 
   return {
     success: say("success"),
@@ -54,7 +54,7 @@ const sayings = (id?: NoticeId) => {
   };
 };
 
-const ProgressNotice = ({ fraction, text }: { fraction: number; text: ReactNode }) => {
+const ProgressFeedback = ({ fraction, text }: { fraction: number; text: ReactNode }) => {
   const percent = Math.floor(fraction * 100);
   return (
     <>
@@ -74,8 +74,8 @@ let operations = 0;
 export const feedback = {
   ...sayings(),
   /**
-   * An operation that takes long enough to watch. One notice shows how far it has got and then
-   * becomes its result. Dismissing the notice hides the progress, not the operation: its result is
+   * An operation that takes long enough to watch. One notification shows how far it has got and then
+   * becomes its result. Dismissing it hides the progress, not the operation: its result is
    * still reported when it arrives.
    */
   progress: (text: ReactNode) => {
@@ -84,8 +84,8 @@ export const feedback = {
     let hidden = false;
     let told = text;
     const show = (fraction: number) =>
-      showNotice("feedback", {
-        content: <ProgressNotice fraction={fraction} text={told} />,
+      showNotification("feedback", {
+        content: <ProgressFeedback fraction={fraction} text={told} />,
         duration: Infinity,
         id,
         onDismiss: () => {
@@ -111,7 +111,7 @@ export const feedback = {
 export const eventNotices = {
   /** An event the stream delivered. The sidebar keeps it after the notice has gone. */
   event: (content: ReactNode, { hasAction = false }: { hasAction?: boolean } = {}) =>
-    showNotice("event-notices", {
+    showNotification("event-notices", {
       content,
       duration: hasAction ? EVENT_WITH_ACTION_MS : EVENT_MS,
       // An event names its own kind with its own icon.
@@ -124,7 +124,7 @@ export const eventNotices = {
    * comes back or is dismissed, since events stop arriving for as long as it lasts.
    */
   connection: (severity: "success" | "warning", content: ReactNode) =>
-    showNotice("event-notices", {
+    showNotification("event-notices", {
       content,
       duration: severity === "warning" ? Infinity : lasting[severity],
       id: "event-stream-connection",

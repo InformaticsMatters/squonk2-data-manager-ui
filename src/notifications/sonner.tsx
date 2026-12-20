@@ -5,31 +5,29 @@ import { toast, Toaster } from "sonner";
 
 /**
  * The only module that knows notifications are drawn by Sonner. Everything else speaks in regions
- * and notices, so replacing the library means rewriting this file and nothing outside it.
+ * and notifications, so replacing the library means rewriting this file and nothing outside it.
  */
 
 export type Region = "event-notices" | "feedback";
 
-export type NoticeId = number | string;
-
-export interface Notice {
+export interface NotificationRequest {
   content: ReactNode;
-  /** Milliseconds the notice stays on screen. */
+  /** Milliseconds the notification stays on screen. */
   duration: number;
   /** `false` for content that carries its own icon in place of the severity's. */
   icon?: false;
-  /** Showing a notice with the id of one still on screen replaces it in place. */
-  id?: NoticeId;
-  /** Called when the reader dismisses the notice, not when it times out or is replaced. */
+  /** Showing a notification with the id of one still on screen replaces it in place. */
+  id?: string;
+  /** Called when the reader dismisses the notification, not when it times out or is replaced. */
   onDismiss?: () => void;
   severity: AlertColor;
 }
 
 const WIDTH = "400px";
 
-export const showNotice = (
+export const showNotification = (
   region: Region,
-  { content, duration, icon, id, onDismiss, severity }: Notice,
+  { content, duration, icon, id, onDismiss, severity }: NotificationRequest,
 ) =>
   toast.custom(
     (toastId) => (
@@ -44,7 +42,12 @@ export const showNotice = (
           "& .MuiAlert-message": { flexGrow: 1 },
         }}
         variant="outlined"
-        onClose={() => toast.dismiss(toastId)}
+        onClose={() => {
+          // Said before Sonner hears it: Sonner dismisses a frame later, and anything replacing
+          // the notification in between would bring it back.
+          onDismiss?.();
+          toast.dismiss(toastId);
+        }}
       >
         {content}
       </Alert>
@@ -52,11 +55,9 @@ export const showNotice = (
     { duration, id, onDismiss, toasterId: region },
   );
 
-export const dismissNotice = (id: NoticeId) => toast.dismiss(id);
-
 const regionStyle = { "--width": WIDTH } as CSSProperties;
 
-/** Both corners notifications appear in. Mounted once, inside the providers a notice renders with. */
+/** Both corners notifications appear in. Mounted once, inside the providers a notification renders with. */
 export const NotificationRegions = () => (
   <>
     <Toaster

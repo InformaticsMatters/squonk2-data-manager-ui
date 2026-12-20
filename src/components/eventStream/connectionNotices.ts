@@ -16,8 +16,7 @@ export interface ConnectionNotice {
   severity: "success" | "warning";
 }
 
-const lostMessage =
-  "Lost connection to the event stream. New events will not appear until it reconnects.";
+const lostMessage = "Lost connection to the event stream. Reload the page to receive new events.";
 
 export const reportConnection = (
   state: ConnectionState,

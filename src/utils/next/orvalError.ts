@@ -48,7 +48,7 @@ const readString = (value: unknown): string | null =>
  * 'name'`) to a JSON Schema dump of a few hundred characters, and the dump is that same sentence
  * followed by the schema it was validated against: jsonschema formats a validation error as
  * `f"{self.message}\n\nFailed validating ..."`, so the blank line is where the words a caller can
- * act on end. What survives is stated on one line, because that is how a snackbar renders it anyway.
+ * act on end. What survives is stated on one line, because that is how feedback renders it anyway.
  */
 const firstSentenceOf = (detail: string) => {
   const [sentence = ""] = detail.split(/\n[^\S\n]*\n/u);

@@ -22,8 +22,7 @@ test.describe("event stream connection notices", () => {
   test("warns once retrying has given up", () => {
     expect(reportConnection({ lost: false }, { kind: "gave-up" })).toEqual({
       notice: {
-        message:
-          "Lost connection to the event stream. New events will not appear until it reconnects.",
+        message: "Lost connection to the event stream. Reload the page to receive new events.",
         severity: "warning",
       },
       state: { lost: true },

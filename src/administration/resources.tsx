@@ -3,6 +3,7 @@ import { Fragment, type ReactElement, type ReactNode, Suspense } from "react";
 import {
   Alert,
   Box,
+  Button,
   Chip,
   Divider,
   Link as MuiLink,
@@ -18,15 +19,38 @@ import {
   type TransportFailure,
 } from "../api/runtime/classifyTransportFailure";
 import { AuthButton } from "../components/auth/AuthButton";
+import { RetryIcon } from "../components/icons";
 import { IdentitySkeleton } from "../components/skeletons";
 import { useSettledQuery } from "../hooks/useSettledQuery";
 import { type AdministrationCapability } from "./capabilities";
 import {
-  administrationReadIsAuthoritative,
+  type AdministrationFailurePresentation,
+  administrationReadIsAnsweredInPlace,
   type AdministrationReadSubject,
   decideAdministrationReadFailure,
   presentAdministrationFailure,
 } from "./failures";
+
+/**
+ * The way back offered beside an Administration failure: signing in again for a lapsed session, a
+ * Retry for a read worth making again, and nothing for an answer no retry can change.
+ */
+export const failureAction = (
+  {
+    retryable,
+    sessionLapsed,
+  }: Pick<AdministrationFailurePresentation, "retryable" | "sessionLapsed">,
+  onRetry: () => void,
+): ReactNode => {
+  if (sessionLapsed) {
+    return <AuthButton color="inherit" mode="login" size="small" />;
+  }
+  return retryable ? (
+    <Button color="inherit" size="small" startIcon={<RetryIcon />} onClick={onRetry}>
+      Retry
+    </Button>
+  ) : undefined;
+};
 
 export const PageTitle = ({ children }: { children: string }) => (
   <Typography component="h2" sx={{ mb: 2 }} variant="h4">
@@ -156,9 +180,6 @@ export const ResourceIdentity = ({
 /** The generated suspense read of one addressed resource. */
 type AddressedRead<TResource> = UseSuspenseQueryOptions<any, any, TResource>;
 
-/** A refused token is the caller's session rather than the resource, so it is answered in place. */
-const isSessionLapse = (error: unknown) => classifyTransportFailure(error).kind === "token-refused";
-
 /**
  * The addressed resource once it has answered. A refusal is the resource's own answer, so it is
  * rendered rather than thrown, and so is a lapsed session, which keeps whatever was loaded on screen
@@ -179,10 +200,7 @@ const AddressedResourceAnswer = <TResource,>({
   section: string;
   subject: AdministrationReadSubject;
 }) => {
-  const answer = useSettledQuery(
-    read,
-    (error) => !administrationReadIsAuthoritative(error) && !isSessionLapse(error),
-  );
+  const answer = useSettledQuery(read, (error) => !administrationReadIsAnsweredInPlace(error));
 
   if (answer.isError) {
     const failure = classifyTransportFailure(answer.error);

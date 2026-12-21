@@ -5,18 +5,19 @@ import { getGetDatasetsSuspenseQueryOptions } from "@/api/data-manager/dataset";
 import { getGetFileTypesSuspenseQueryOptions } from "@/api/data-manager/type";
 import { getGetUsersSuspenseQueryOptions } from "@/api/data-manager/user";
 
-import { Alert, Box, Button } from "@mui/material";
+import { Box } from "@mui/material";
 import { createColumnHelper, type Row } from "@tanstack/react-table";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/router";
 
 import { Chips } from "../../components/Chips";
 import { DataTable, type DataTableFeatures } from "../../components/DataTable/DataTable";
-import { DatasetIcon, RetryIcon } from "../../components/icons";
+import { DatasetIcon } from "../../components/icons";
 import { FileKindIcon } from "../../components/kindIcons";
 import { LabelChip } from "../../components/labels/LabelChip";
 import { NextLink } from "../../components/NextLink";
 import { getDatasetListParams } from "../../datasets/datasetQuery";
+import { DatasetLoadError } from "../../datasets/DatasetResolutionBoundary";
 import { datasetsColumns, DatasetUploadPlaceholder } from "../../datasets/DatasetsSkeleton";
 import { resolveDatasetVersion } from "../../datasets/resolveDatasetVersion";
 import {
@@ -188,22 +189,12 @@ export const DatasetsTable = ({ route }: { route: DatasetRoute }) => {
   return (
     <>
       {error && route.kind === "index" ? (
-        <Alert
-          action={
-            <Button
-              color="inherit"
-              size="small"
-              startIcon={<RetryIcon />}
-              onClick={() => void refetch()}
-            >
-              Retry
-            </Button>
-          }
-          severity="error"
+        <DatasetLoadError
+          error={error}
+          message="Dataset list could not be loaded. Retry without changing the current Datasets view."
           sx={{ mb: 2 }}
-        >
-          Dataset list could not be loaded. Retry without changing the current Datasets view.
-        </Alert>
+          onRetry={() => void refetch()}
+        />
       ) : null}
       <DataTable
         subRowsEnabled

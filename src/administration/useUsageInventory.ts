@@ -7,7 +7,7 @@ import {
 
 import { usePrefetchQuery } from "@tanstack/react-query";
 
-import { administrationReadIsAuthoritative } from "./failures";
+import { administrationReadIsAnsweredInPlace } from "./failures";
 import {
   classifyInventoryRead,
   type InventoryProjectRow,
@@ -21,13 +21,13 @@ import {
 } from "./inventoryFacts";
 
 /**
- * A confirmed refusal or absence is the report's own answer, so it is presented where the report
- * is. Anything else is worth asking again, and only reaches the task's retry boundary while there
+ * A confirmed refusal or absence is the report's own answer, and a lapsed session is the caller's,
+ * so each is presented where the report is. Anything else is worth asking again, and only reaches the task's retry boundary while there
  * is no readable report to keep: once one has been read, a failed refresh leaves it on screen.
  */
 const reportQuery = {
   throwOnError: (error: unknown, query: { state: { data: unknown } }) =>
-    !administrationReadIsAuthoritative(error) && query.state.data === undefined,
+    !administrationReadIsAnsweredInPlace(error) && query.state.data === undefined,
 };
 
 /** A report and the way to ask for it again, which never changes the resource being reported on. */

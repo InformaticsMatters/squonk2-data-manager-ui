@@ -1,17 +1,15 @@
 import { type ReactNode, useEffect, useRef } from "react";
 
-import { Alert, Box, Button, Container, Skeleton, Typography } from "@mui/material";
+import { Alert, Box, Container, Skeleton, Typography } from "@mui/material";
 import { useRouter } from "next/router";
 
 import { classifyTransportFailure } from "../api/runtime/classifyTransportFailure";
 import { useFamilyRoute } from "../application/FamilyRouteResolution";
-import { AuthButton } from "../components/auth/AuthButton";
-import { RetryIcon } from "../components/icons";
 import { SectionBoundary } from "../components/SectionBoundary";
 import { AdministrationRail, RAIL_MAX_HEIGHT, RAIL_WIDTH } from "./AdministrationRail";
 import { presentAdministrationFailure } from "./failures";
 import { useOrganisationInEffect } from "./organisationInEffect";
-import { SectionSkeleton } from "./resources";
+import { failureAction, SectionSkeleton } from "./resources";
 import { type AdministrationRoute } from "./routes";
 
 /**
@@ -33,22 +31,8 @@ export const SectionFailure = ({ error, retry }: { error: unknown; retry: () => 
   }, [asPath, retry]);
 
   const presentation = presentAdministrationFailure(classifyTransportFailure(error));
-  const retryAction = presentation.retryable ? (
-    <Button color="inherit" size="small" startIcon={<RetryIcon />} onClick={retry}>
-      Retry
-    </Button>
-  ) : undefined;
   return (
-    <Alert
-      action={
-        presentation.sessionLapsed ? (
-          <AuthButton color="inherit" mode="login" size="small" />
-        ) : (
-          retryAction
-        )
-      }
-      severity={presentation.severity}
-    >
+    <Alert action={failureAction(presentation, retry)} severity={presentation.severity}>
       {presentation.message}
     </Alert>
   );

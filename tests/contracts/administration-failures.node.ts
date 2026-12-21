@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 
 import {
   administrationMutationFailureMessage,
+  administrationReadIsAnsweredInPlace,
   administrationReadIsAuthoritative,
   type AdministrationReadSubject,
   decideAdministrationReadFailure,
@@ -223,7 +224,7 @@ test.describe("Administration read failures", () => {
       expect(failure.kind).toBe("token-refused");
       expect(presentAdministrationFailure(failure)).toEqual({
         message:
-          "Your session has expired, so this Administration data could not be read. Sign in again to see it; nothing about it has changed.",
+          "Your session has expired, so this Administration data could not be loaded or refreshed. Sign in again to work with it; nothing about it has changed.",
         retryable: false,
         sessionLapsed: true,
         severity: "warning",
@@ -231,6 +232,8 @@ test.describe("Administration read failures", () => {
       // It says nothing about the resource, so it is not the resource's answer and costs the
       // screen nothing it had loaded.
       expect(administrationReadIsAuthoritative(axiosFailure(403, body))).toBe(false);
+      // Nor is it a crash for the section boundary to report: it is answered where it was read.
+      expect(administrationReadIsAnsweredInPlace(axiosFailure(403, body))).toBe(true);
     });
   }
 

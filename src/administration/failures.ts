@@ -46,7 +46,7 @@ export const presentAdministrationFailure = (
     case "token-refused":
       return {
         message:
-          "Your session has expired, so this Administration data could not be read. Sign in again to see it; nothing about it has changed.",
+          "Your session has expired, so this Administration data could not be loaded or refreshed. Sign in again to work with it; nothing about it has changed.",
         retryable: false,
         sessionLapsed: true,
         severity: "warning",
@@ -121,6 +121,15 @@ export const presentAdministrationFailure = (
  */
 export const administrationReadIsAuthoritative = (error: unknown): boolean =>
   refusalKinds.has(classifyTransportFailure(error).kind);
+
+/**
+ * Whether a failed read is answered where it was made rather than thrown to the section boundary:
+ * the resource's own answer, or a lapsed session. The boundary reports what it catches as a crash,
+ * and a session that lapsed is neither a crash nor anything the resource said.
+ */
+export const administrationReadIsAnsweredInPlace = (error: unknown): boolean =>
+  administrationReadIsAuthoritative(error) ||
+  classifyTransportFailure(error).kind === "token-refused";
 
 /**
  * Which resource a refused Administration read was about. The answer differs by subject, so the

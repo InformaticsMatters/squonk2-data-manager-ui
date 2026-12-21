@@ -3,24 +3,15 @@ import { type ReactNode, Suspense, useState } from "react";
 import { type OrganisationAllDetail, type UnitAllDetail } from "@/api/account-server";
 import { type InventoryProjectDetail } from "@/api/data-manager";
 
-import {
-  Alert,
-  Box,
-  Button,
-  Chip,
-  ToggleButton,
-  ToggleButtonGroup,
-  Typography,
-} from "@mui/material";
+import { Alert, Box, Chip, ToggleButton, ToggleButtonGroup, Typography } from "@mui/material";
 import { type ColumnDef, type ColumnHelper, createColumnHelper } from "@tanstack/react-table";
 import dayjs from "dayjs";
 import utc from "dayjs/plugin/utc";
 import Link from "next/link";
 
-import { AuthButton } from "../components/auth/AuthButton";
 import { Chips } from "../components/Chips";
 import { DataTable, type DataTableFeatures } from "../components/DataTable";
-import { CheckIcon, CloseIcon, PersonIcon, ProjectIcon, RetryIcon } from "../components/icons";
+import { CheckIcon, CloseIcon, PersonIcon, ProjectIcon } from "../components/icons";
 import { DATE_FORMAT, TIME_FORMAT } from "../constants/datetimes";
 import { projectLinks } from "../projects/routes";
 import { isProjectId } from "../routing/identifiers";
@@ -32,7 +23,7 @@ import {
   type OrganisationInventoryRow,
   type UnitInventoryRow,
 } from "./inventoryFacts";
-import { AdministrationLink, PageTitle } from "./resources";
+import { AdministrationLink, failureAction, PageTitle } from "./resources";
 import { administrationLinks } from "./routes";
 import {
   useOrganisationInventory,
@@ -257,36 +248,26 @@ const ReportBody = <TReport,>({
   if (read.kind === "pending") {
     return skeleton;
   }
-  const retry = (
-    <Button color="inherit" size="small" startIcon={<RetryIcon />} onClick={refresh}>
-      Retry
-    </Button>
-  );
   if (read.kind === "unavailable") {
-    const { message, retryable, severity } = presentAdministrationFailure(read.failure);
+    const presentation = presentAdministrationFailure(read.failure);
     return (
-      <Alert action={retryable ? retry : undefined} severity={severity}>
-        {message}
+      <Alert action={failureAction(presentation, refresh)} severity={presentation.severity}>
+        {presentation.message}
       </Alert>
     );
   }
+  const stale = read.kind === "stale" ? presentAdministrationFailure(read.failure) : undefined;
 
   return (
     <>
-      {read.kind === "stale" ? (
+      {stale ? (
+        // Stale content is always worth asking for again, whatever stopped the refresh.
         <Alert
-          action={
-            presentAdministrationFailure(read.failure).sessionLapsed ? (
-              <AuthButton color="inherit" mode="login" size="small" />
-            ) : (
-              retry
-            )
-          }
+          action={failureAction({ ...stale, retryable: true }, refresh)}
           severity="warning"
           sx={{ mb: 2 }}
         >
-          This report could not be refreshed and may be out of date.{" "}
-          {presentAdministrationFailure(read.failure).message}
+          This report could not be refreshed and may be out of date. {stale.message}
         </Alert>
       ) : null}
       {children(read.report)}

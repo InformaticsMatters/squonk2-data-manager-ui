@@ -138,9 +138,7 @@ const DeleteUnitAction = ({
                 ? administrationResourceLabel.personalUnit
                 : administrationResourceLabel.unit(unit.id);
               const message = unitDeletionFailureMessage(error, resource);
-              message === undefined
-                ? feedback.report(error, "delete", resource)
-                : feedback.fail(message);
+              message === undefined ? feedback.failure(error) : feedback.fail(message);
               throw error;
             }
             feedback.announce("Unit deleted");

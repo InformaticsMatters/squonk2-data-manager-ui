@@ -11,6 +11,8 @@ export const useAdministrationCommandFeedback = () => {
     announce: feedback.success,
     /** States an already-composed failure, for a command whose rejection it explains for itself. */
     fail: feedback.error,
+    /** States a failure the command has no sentence of its own for, a lapsed session included. */
+    failure: feedback.failure,
     report: (error: unknown, action: string, resource: string) => {
       const message = administrationMutationFailureMessage(error, action, resource);
       message ? feedback.error(message) : feedback.failure(error);

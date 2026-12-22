@@ -159,7 +159,7 @@ const PersonalUnitOffer = ({
   const create = async () => {
     const outcome = await createPersonalUnit();
     if (outcome.kind === "failed") {
-      (outcome.sessionLapsed ? feedback.sessionLapsed : feedback.error)(outcome.reason);
+      feedback.failed(outcome);
       return;
     }
     feedback.success(

@@ -1763,7 +1763,8 @@ test("a lapsed session during project creation keeps the form and offers sign-in
   await expect(lapsed).toBeVisible();
   await expect(lapsed.getByRole("button", { name: "Login" })).toBeVisible();
   await expect(page.getByLabel("Project name")).toHaveValue("Lapsed Subscription");
-  await expect(page.getByRole("button", { name: "Retry" })).toBeVisible();
+  // A retry could only be refused again, so sign-in stands in its place.
+  await expect(page.getByRole("button", { name: "Retry" })).toHaveCount(0);
   await expectNoRefusal(page);
 });
 
@@ -1826,13 +1827,17 @@ test("a lapsed session on the subscription keeps the project and says nothing of
     .filter({ hasText: "Your session has expired, so this project's subscription could not" });
   await expect(lapsed).toBeVisible();
   await expect(lapsed.getByRole("button", { name: "Login" })).toBeVisible();
-  // The spends it cannot establish say the subscription could not be loaded, never that access to
-  // it is gone.
+  // The spends it cannot establish say the session expired, never that access to them is gone.
+  const capabilities = page.getByRole("region", { name: "What you can do here" });
   await expect(
-    page
-      .getByRole("region", { name: "What you can do here" })
-      .getByText("subscription couldn't be loaded")
-      .first(),
+    capabilities.getByText(
+      "Work can't be run right now because your session has expired. Sign in again to run it.",
+    ),
+  ).toBeVisible();
+  await expect(
+    capabilities.getByText(
+      "Files can't be changed right now because your session has expired. Sign in again to change them.",
+    ),
   ).toBeVisible();
   await expectNoRefusal(page);
 });
@@ -1845,7 +1850,9 @@ test("a lapsed session on the first read of Projects offers sign-in rather than 
   await request.post(sessionLapse(subject, "reads", "/project"));
   await login(page, "projects", testInfo);
 
-  const lapsed = page.getByRole("alert").filter({ hasText: "Your session has expired" });
+  const lapsed = page
+    .getByRole("alert")
+    .filter({ hasText: "Your session has expired, so this page could not be loaded." });
   await expect(lapsed).toBeVisible();
   await expect(lapsed.getByRole("button", { name: "Login" })).toBeVisible();
   await expect(page.getByText(/500|Internal Server Error/u)).toHaveCount(0);

@@ -1,5 +1,6 @@
 import { IconButton, List, ListItem, ListItemText, Typography } from "@mui/material";
 
+import { isSessionLapse } from "../../../../api/runtime/classifyTransportFailure";
 import { DeleteIcon } from "../../../../components/icons";
 import { WarningDeleteButton } from "../../../../components/WarningDeleteButton";
 import { useDatasetCommands } from "../../../../datasets/useDatasetCommands";
@@ -53,7 +54,11 @@ export const BulkDeleteButton = ({ selectedDatasets }: BulkDeleteButtonProps) =>
       }
     }
 
-    if (reasons.length > 0) {
+    if (reasons.some((reason) => isSessionLapse(reason))) {
+      operation.sessionLapsed(
+        `Your session has expired, so ${reasons.length} dataset(s) could not be deleted or confirmed deleted. Sign in again, then retry them.`,
+      );
+    } else if (reasons.length > 0) {
       operation.warning(`${reasons.length} dataset(s) could not be deleted`);
     } else {
       operation.success("Datasets deleted successfully");

@@ -144,18 +144,23 @@ const evaluateAdministratorAction =
 /**
  * What each kind of spend says when the project's linked subscription is missing. A refusal is the
  * Account Server's ordinary answer to a caller outside the subscription's unit, so it states the
- * access the caller lacks; a read that failed is an outage, so it says to try again.
+ * access the caller lacks; a read that failed is an outage, so it says to try again; and a refused
+ * token is the caller's session, so it says to sign in again.
  */
 const missingSubscriptionReasons = {
   execution: {
     failed:
       "Work can't be run right now because this project's subscription couldn't be loaded. Try again later.",
+    lapsed:
+      "Work can't be run right now because your session has expired. Sign in again to run it.",
     refused:
       "You can't run work in this project because you don't have access to its subscription.",
   },
   files: {
     failed:
       "Files can't be changed right now because this project's subscription couldn't be loaded. Try again later.",
+    lapsed:
+      "Files can't be changed right now because your session has expired. Sign in again to change them.",
     refused:
       "You can't change files in this project because you don't have access to its subscription.",
   },
@@ -176,7 +181,7 @@ const evaluateSpendingAction =
     limitReason: string;
     requirement: string;
     /** What is withheld when the project's linked subscription could not be read at all. */
-    missingReasons: { failed: string; refused: string };
+    missingReasons: { failed: string; lapsed: string; refused: string };
   }) =>
   (facts: ProjectCapabilityFacts): ProjectCapability => {
     const { subscription } = facts;
@@ -187,9 +192,11 @@ const evaluateSpendingAction =
         ? {
             status: "disabled",
             reason:
-              facts.ancestry?.kind === "unreadable" || facts.ancestry?.kind === "session-lapsed"
-                ? missingReasons.failed
-                : missingReasons.refused,
+              facts.ancestry?.kind === "session-lapsed"
+                ? missingReasons.lapsed
+                : facts.ancestry?.kind === "unreadable"
+                  ? missingReasons.failed
+                  : missingReasons.refused,
           }
         : undefined;
 

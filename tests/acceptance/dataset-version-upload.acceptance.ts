@@ -242,3 +242,23 @@ test("a transient status failure keeps a version processing rather than failing 
     timeout: 30_000,
   });
 });
+
+test("a lapsed session on a new version offers sign-in in place of a retry", async ({
+  page,
+  request,
+}, testInfo) => {
+  const subject = subjectFor(testInfo);
+  await login(page, versionTwo, testInfo);
+  await openVersionUpload(page);
+  await dropFile(page, "lapsed-version.sdf");
+  await request.post(`${acceptanceUrls.control}/scenario/${subject}/session-lapse?on=writes`);
+  await upload(page).click();
+
+  const refused = versionDialog(page)
+    .getByRole("alert")
+    .filter({ hasText: "Your session has expired, so this file was not uploaded." });
+  await expect(refused).toBeVisible();
+  await expect(refused.getByRole("button", { name: "Login" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Retry lapsed-version.sdf" })).toHaveCount(0);
+  await expect(versionDialog(page).getByText(/fixture-forbidden|required scopes/u)).toHaveCount(0);
+});

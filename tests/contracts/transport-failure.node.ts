@@ -4,6 +4,8 @@ import {
   classifyTransportFailure,
   isAutomaticallyRetryable,
   isReportableTransportFailure,
+  isSessionLapse,
+  isSessionLapseAnswer,
   isTransientTransportFailure,
   NetworkTransportError,
 } from "../../src/api/runtime/classifyTransportFailure";
@@ -164,5 +166,37 @@ test.describe("transport failure classification", () => {
     });
     const cause = { status: "404" };
     expect(classifyTransportFailure(cause)).toEqual({ kind: "unknown", cause });
+  });
+});
+
+test.describe("a lapsed session", () => {
+  const tokenRefusal = {
+    isAxiosError: true,
+    response: {
+      data: { detail: "Provided token does not have the required scopes. Provided: []" },
+      status: 403,
+    },
+  };
+
+  test("is a token refusal, however deep the error that wraps it", () => {
+    expect(isSessionLapse(tokenRefusal)).toBe(true);
+    const wrapped = new Error("polling stopped", { cause: tokenRefusal });
+    expect(isSessionLapse(wrapped)).toBe(true);
+    expect(isSessionLapse(new Error("outer", { cause: wrapped }))).toBe(true);
+  });
+
+  test("is not a plain refusal or an unrelated failure", () => {
+    const forbidden = { isAxiosError: true, response: { data: {}, status: 403 } };
+    expect(isSessionLapse(forbidden)).toBe(false);
+    expect(isSessionLapse(new Error("outer", { cause: forbidden }))).toBe(false);
+    expect(isSessionLapse(new Error("no cause"))).toBe(false);
+    expect(isSessionLapse(undefined)).toBe(false);
+  });
+
+  test("is known from a server-side answer by its status and the service's words", () => {
+    const reason = "Provided token does not have the required scopes. Provided: []";
+    expect(isSessionLapseAnswer(403, reason)).toBe(true);
+    expect(isSessionLapseAnswer(401, reason)).toBe(false);
+    expect(isSessionLapseAnswer(403, "You are not a member of this project")).toBe(false);
   });
 });

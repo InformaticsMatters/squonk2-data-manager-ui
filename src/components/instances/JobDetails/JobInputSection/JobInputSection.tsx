@@ -16,15 +16,21 @@ export interface JobInputSectionProps {
  * Displays provided inputs for a task.
  */
 export const JobInputSection = ({ instance }: JobInputSectionProps) => {
-  const { inputs, isLoading, isError, error } = useGetJobInputs(instance);
+  const { hasRead, inputs, isLoading, isError, error } = useGetJobInputs(instance);
 
   if (isLoading) {
     return <CenterLoader />;
   }
 
-  if (isError) {
+  if (isError && !hasRead) {
     return <ReadFailureAlert error={error} />;
   }
 
-  return <RunInputList inputs={inputs} noun="job" projectId={instance.project_id} />;
+  // Inputs already read stay shown beneath a refresh that failed.
+  return (
+    <>
+      {isError ? <ReadFailureAlert error={error} sx={{ mb: 2 }} /> : null}
+      <RunInputList inputs={inputs} noun="job" projectId={instance.project_id} />
+    </>
+  );
 };

@@ -8,7 +8,11 @@ import {
   UnitProductPostBodyBodyFlavour,
 } from "@/api/account-server";
 
-import { classifyTransportFailure } from "../api/runtime/classifyTransportFailure";
+import {
+  carrySessionLapse,
+  classifyTransportFailure,
+  type SessionLapseMark,
+} from "../api/runtime/classifyTransportFailure";
 import { type UnitCreationFreshness } from "../application/organisationUnits";
 import { isProductId, isProjectId, isUnitId } from "../routing/identifiers";
 import { type ProjectCapability } from "./capabilities";
@@ -28,12 +32,6 @@ export const projectCreationNameIsValid = (name: string) =>
 type SubscriptionOrigin = "created" | "handoff";
 type Subscription = { origin: SubscriptionOrigin; productId: string };
 
-/** A failed request whose token was refused, so signing in again is offered beside its reason. */
-type Lapsable = { sessionLapsed?: true };
-
-/** Carries a lapsed session from the event that met it to the state it leaves, and nothing else. */
-const lapsed = ({ sessionLapsed }: Lapsable): Lapsable => (sessionLapsed ? { sessionLapsed } : {});
-
 export type ProjectCreationState =
   | { kind: "cancelled" }
   | { kind: "cleaning-up"; input: ProjectCreationInput; productId: string }
@@ -41,15 +39,15 @@ export type ProjectCreationState =
   | { kind: "completed"; productId: string; projectId: string }
   | { kind: "creating-product"; input: ProjectCreationInput }
   | { kind: "released"; productId: string }
-  | (Lapsable &
+  | (SessionLapseMark &
       Subscription & { input: ProjectCreationInput; kind: "project-failed"; reason: string })
-  | (Lapsable & {
+  | (SessionLapseMark & {
       input: ProjectCreationInput;
       kind: "product-failed";
       reason: string;
       retryable: boolean;
     })
-  | (Lapsable & { kind: "cleanup-failed"; productId: string; reason: string })
+  | (SessionLapseMark & { kind: "cleanup-failed"; productId: string; reason: string })
   | (Subscription & { input: ProjectCreationInput; kind: "creating-project" });
 
 export type ProjectCreationEffect =
@@ -64,9 +62,9 @@ type ProjectCreationEvent =
   | { kind: "product-created"; productId: string }
   | { kind: "project-created"; projectId: string }
   | { kind: "retry" }
-  | (Lapsable & { kind: "cleanup-failed"; reason: string })
-  | (Lapsable & { kind: "product-failed"; reason: string; retryable: boolean })
-  | (Lapsable & { kind: "project-failed"; reason: string });
+  | (SessionLapseMark & { kind: "cleanup-failed"; reason: string })
+  | (SessionLapseMark & { kind: "product-failed"; reason: string; retryable: boolean })
+  | (SessionLapseMark & { kind: "project-failed"; reason: string });
 
 export type ProjectCreationTransition = {
   effect?: ProjectCreationEffect;
@@ -117,12 +115,19 @@ export const transitionProjectCreation = (
         kind: "product-failed",
         reason: event.reason,
         retryable: event.retryable,
-        ...lapsed(event),
+        ...carrySessionLapse(event),
       },
     };
   }
   if (event.kind === "project-failed" && state.kind === "creating-project") {
-    return { state: { ...state, kind: "project-failed", reason: event.reason, ...lapsed(event) } };
+    return {
+      state: {
+        ...state,
+        kind: "project-failed",
+        reason: event.reason,
+        ...carrySessionLapse(event),
+      },
+    };
   }
   if (event.kind === "project-created" && state.kind === "creating-project") {
     return { state: { kind: "completed", productId: state.productId, projectId: event.projectId } };
@@ -171,7 +176,7 @@ export const transitionProjectCreation = (
         kind: "cleanup-failed",
         productId: state.productId,
         reason: event.reason,
-        ...lapsed(event),
+        ...carrySessionLapse(event),
       },
     };
   }

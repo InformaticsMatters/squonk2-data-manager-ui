@@ -1,10 +1,10 @@
 import { useState } from "react";
 
-import { Alert, Box, Button, FormControlLabel, Stack, Switch, Typography } from "@mui/material";
+import { Box, Button, FormControlLabel, Stack, Switch, Typography } from "@mui/material";
 import { useRouter } from "next/router";
 
 import { sessionLapseOf } from "../api/runtime/classifyTransportFailure";
-import { SessionLapsedAlert, SignInAgain } from "../components/auth/SessionLapse";
+import { FailureAlert } from "../components/auth/SessionLapse";
 import { DeleteIcon } from "../components/icons";
 import { RoleIcon, type RoleLabel } from "../components/kindIcons";
 import { ManageUsers } from "../components/ManageUsers";
@@ -30,7 +30,7 @@ import { useProjectDeletionCommands } from "./useProjectDeletionCommands";
 type Feedback = {
   message: string;
   /** The session lapsed, so signing in again is offered beside the message. */
-  sessionLapsed?: boolean;
+  sessionLapsed: boolean;
   severity: "error" | "info" | "success" | "warning";
 };
 
@@ -56,6 +56,7 @@ const useProjectMutation = () => {
       const outcome = await command();
       setFeedback({
         message: projectOutcomeMessage(outcome),
+        sessionLapsed: false,
         severity: outcome.kind === "unchanged" ? "info" : "success",
       });
     } catch (error) {
@@ -78,13 +79,13 @@ const useProjectMutation = () => {
 
 const MutationFeedback = ({ feedback }: { feedback: Feedback | undefined }) =>
   feedback ? (
-    <Alert
-      action={feedback.sessionLapsed ? <SignInAgain /> : undefined}
+    <FailureAlert
+      sessionLapsed={feedback.sessionLapsed}
       severity={feedback.severity}
       sx={{ mt: 1 }}
     >
       {feedback.message}
-    </Alert>
+    </FailureAlert>
   ) : null;
 
 /**
@@ -318,11 +319,7 @@ export const ProjectDeletionControl = ({
         </Typography>
       ) : null}
       {lifecycle.kind === "request-failed" ? (
-        lifecycle.sessionLapsed ? (
-          <SessionLapsedAlert>{lifecycle.reason}</SessionLapsedAlert>
-        ) : (
-          <Alert severity="error">{lifecycle.reason}</Alert>
-        )
+        <FailureAlert sessionLapsed={lifecycle.sessionLapsed}>{lifecycle.reason}</FailureAlert>
       ) : null}
     </Stack>
   );

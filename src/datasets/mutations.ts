@@ -27,8 +27,9 @@ export class DatasetTaskPollingError extends Error {
   constructor(
     message: string,
     readonly taskId: string,
+    options?: ErrorOptions,
   ) {
-    super(message);
+    super(message, options);
     this.name = "DatasetTaskPollingError";
   }
 }

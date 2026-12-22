@@ -281,7 +281,7 @@ test("a lapsed session during a deletion request offers sign-in rather than clai
   await expect(page).toHaveURL(`${acceptanceUrls.app}${managePath}`);
 });
 
-test("a lapsed session during subscription cleanup offers sign-in beside the retry", async ({
+test("a lapsed session during subscription cleanup offers sign-in in place of the retry", async ({
   page,
   request,
 }, testInfo) => {
@@ -295,7 +295,7 @@ test("a lapsed session during subscription cleanup offers sign-in beside the ret
     .filter({ hasText: "Your session has expired, so this subscription was not deleted." });
   await expect(lapsed).toBeVisible({ timeout: 30_000 });
   await expect(lapsed.getByRole("button", { name: "Login" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Retry subscription deletion" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Retry subscription deletion" })).toHaveCount(0);
   await expect(page.getByText(/did not allow|required scopes/u)).toHaveCount(0);
   await expect(page).toHaveURL(deletionUrl);
 });

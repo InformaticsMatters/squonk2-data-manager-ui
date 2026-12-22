@@ -311,17 +311,21 @@ export const AdministrationRail = ({
 export const UnitListPanel = ({ organisationId }: { organisationId: string }) => {
   const { emptiness, error, isError, rows } = useUnitIndex(organisationId);
 
-  if (isError) {
+  // Units already listed stay listed beneath a refresh that failed.
+  if (isError && rows.length === 0) {
     return <UnitsUnreadable error={error} />;
   }
   if (emptiness) {
     return <Typography color="text.secondary">{unitIndexEmptiness[emptiness]}</Typography>;
   }
   return (
-    <List dense disablePadding>
-      {rows.map((row) => (
-        <UnitRow key={row.unitId} row={row} selected={false} />
-      ))}
-    </List>
+    <>
+      {isError ? <UnitsUnreadable error={error} sx={{ mb: 1 }} /> : null}
+      <List dense disablePadding>
+        {rows.map((row) => (
+          <UnitRow key={row.unitId} row={row} selected={false} />
+        ))}
+      </List>
+    </>
   );
 };

@@ -33,5 +33,5 @@ export const useGetJobInputs = (instance: InstanceGetResponse | InstanceSummary)
     applicationSpecification.variables,
   );
 
-  return { inputs: usedInputs, isLoading, isError, error };
+  return { hasRead: data !== undefined, inputs: usedInputs, isLoading, isError, error };
 };

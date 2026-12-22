@@ -5,6 +5,7 @@
 import { addIntegration, init } from "@sentry/nextjs";
 
 import { dataCollection } from "./application/sentryDataCollection";
+import { withoutSessionLapses } from "./application/sentryFilter";
 
 const dsn = process.env.NEXT_PUBLIC_SENTRY_DSN;
 
@@ -21,6 +22,8 @@ init({
   debug: false,
 
   dataCollection,
+
+  beforeSend: withoutSessionLapses,
 
   replaysOnErrorSampleRate: 1,
 

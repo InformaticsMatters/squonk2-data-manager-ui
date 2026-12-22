@@ -127,9 +127,10 @@ export const administrationReadIsAuthoritative = (error: unknown): boolean =>
  * the resource's own answer, or a lapsed session. The boundary reports what it catches as a crash,
  * and a session that lapsed is neither a crash nor anything the resource said.
  */
-export const administrationReadIsAnsweredInPlace = (error: unknown): boolean =>
-  administrationReadIsAuthoritative(error) ||
-  classifyTransportFailure(error).kind === "token-refused";
+export const administrationReadIsAnsweredInPlace = (error: unknown): boolean => {
+  const { kind } = classifyTransportFailure(error);
+  return refusalKinds.has(kind) || kind === "token-refused";
+};
 
 /**
  * Which resource a refused Administration read was about. The answer differs by subject, so the

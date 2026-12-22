@@ -90,14 +90,14 @@ const DatasetDetail = ({ route }: { route: DetailRoute }) => {
     <DatasetResolutionBoundary
       error={error}
       errorMessage="Dataset data could not be loaded. Retry this dataset without changing the requested version."
-      errorSx={{ position: "fixed", inset: 16, zIndex: (theme) => theme.zIndex.modal + 1 }}
       resolution={resolution}
       onRetry={() => void refetch()}
     >
-      {({ dataset, version }) => (
+      {({ dataset, version }, failure) => (
         <DatasetDetails
           dataset={dataset}
           datasetName={version.file_name}
+          failure={failure}
           freshness={isFetching ? "stale" : "current"}
           version={version}
           onClose={() => void router.replace(datasetLinks.index(state) as never)}

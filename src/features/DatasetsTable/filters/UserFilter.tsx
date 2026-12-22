@@ -3,6 +3,8 @@ import { useGetUsers } from "@/api/data-manager/user";
 
 import { Typography } from "@mui/material";
 
+import { isSessionLapse } from "../../../api/runtime/classifyTransportFailure";
+import { ReadFailureAlert } from "../../../components/auth/SessionLapse";
 import { readFailureText } from "../../../hooks/enqueuedFailure";
 import { AutocompleteFilter } from "./AutocompleteFilter";
 
@@ -34,6 +36,9 @@ export const UserFilter = ({ user, setUser, id, label }: UserFilterProps) => {
 
   const users = data?.users ?? [];
 
+  if (isSessionLapse(error)) {
+    return <ReadFailureAlert error={error} />;
+  }
   if (isError) {
     return <Typography color="error">{readFailureText(error)}</Typography>;
   }

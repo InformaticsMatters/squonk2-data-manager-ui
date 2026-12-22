@@ -3,6 +3,7 @@ import { type ReactNode } from "react";
 import { type AlertColor, Box, LinearProgress, Typography } from "@mui/material";
 import { captureException } from "@sentry/nextjs";
 
+import { type SessionLapseMark } from "../api/runtime/classifyTransportFailure";
 import { SignInAgain } from "../components/auth/SessionLapse";
 import { failureToEnqueue } from "../hooks/enqueuedFailure";
 import { showNotification } from "./sonner";
@@ -74,6 +75,9 @@ const sayings = (id?: string) => {
       (lapsed ? sessionLapsed : say("error"))(message);
     },
     sessionLapsed,
+    /** A failure's own sentence, stated as a lapsed session where it was one. */
+    failed: ({ reason, sessionLapsed: lapsed }: SessionLapseMark & { reason: ReactNode }) =>
+      (lapsed ? sessionLapsed : say("error"))(reason),
   };
 };
 

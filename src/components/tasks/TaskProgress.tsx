@@ -1,8 +1,9 @@
 import { type TaskGetResponse } from "@/api/data-manager";
 
-import { Alert, Grid, Typography } from "@mui/material";
+import { Grid, Typography } from "@mui/material";
 
 import { type ResultTaskLifecycle, resultTaskStatesTimeline } from "../../projects/taskFacts";
+import { FailureAlert } from "../auth/SessionLapse";
 import { TimeLine } from "./TimeLine";
 
 /**
@@ -14,9 +15,13 @@ const TaskLifecycleAlert = ({ lifecycle }: { lifecycle: ResultTaskLifecycle }) =
     case "unconfirmed":
     case "unknown":
       return (
-        <Alert severity="warning" sx={{ mb: 2 }}>
+        <FailureAlert
+          sessionLapsed={lifecycle.kind === "unknown" && lifecycle.sessionLapsed}
+          severity="warning"
+          sx={{ mb: 2 }}
+        >
           {lifecycle.reason}
-        </Alert>
+        </FailureAlert>
       );
     case "failed":
     case "pending":

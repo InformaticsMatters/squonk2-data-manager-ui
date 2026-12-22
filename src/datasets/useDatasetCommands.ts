@@ -1,7 +1,6 @@
 import { useRef } from "react";
 
 import {
-  getGetDatasetsQueryKey,
   getGetDatasetsQueryOptions,
   useAddEditorToDataset,
   useDeleteDataset,
@@ -14,12 +13,17 @@ import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { type AcceptedDatasetTasks, settleDatasetTask } from "./awaitDatasetTask";
 import { nextVersionAfterDeletion } from "./mutations";
 
+/**
+ * Refreshes the datasets after a change the Data Manager has made. A refresh that fails is the
+ * reads' to report — they keep what they had beneath it — and never turns the change into one that
+ * was not made, so the list last read stands in for it.
+ */
 const refreshDatasets = async (queryClient: QueryClient) => {
-  await queryClient.invalidateQueries({ queryKey: getGetDatasetsQueryKey() });
-  return queryClient.fetchQuery({
-    ...getGetDatasetsQueryOptions(),
-    staleTime: Number.POSITIVE_INFINITY,
-  });
+  const options = getGetDatasetsQueryOptions();
+  await queryClient.invalidateQueries({ queryKey: options.queryKey });
+  return queryClient
+    .fetchQuery({ ...options, staleTime: Number.POSITIVE_INFINITY })
+    .catch(() => queryClient.getQueryData(options.queryKey));
 };
 
 export const useDatasetCommands = () => {
@@ -61,7 +65,7 @@ export const useDatasetCommands = () => {
         send: async () => (await deleteDataset.mutateAsync({ datasetId, datasetVersion })).task_id,
       });
       const datasets = await refreshDatasets(queryClient);
-      const dataset = datasets.datasets.find(({ dataset_id }) => dataset_id === datasetId);
+      const dataset = datasets?.datasets.find(({ dataset_id }) => dataset_id === datasetId);
       return {
         nextVersion: nextVersionAfterDeletion(dataset?.versions ?? [], datasetVersion),
         taskId,

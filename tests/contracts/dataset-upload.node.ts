@@ -464,6 +464,25 @@ test.describe("Dataset upload task classification", () => {
     ).toBe("processing-unconfirmed");
   });
 
+  test("a progress read refused for a lapsed session stops polling and offers sign-in", () => {
+    const tokenRefusal = {
+      isAxiosError: true,
+      response: {
+        data: { detail: "Provided token does not have the required scopes. Provided: []" },
+        status: 403,
+      },
+    };
+    expect(
+      classifyDatasetUpload({ record: { kind: "accepted", taskId }, taskError: tokenRefusal }),
+    ).toEqual({
+      kind: "processing-unknown",
+      reason:
+        "Your session has expired, so upload progress could not be read. Sign in again to check it; the file may still be processed.",
+      sessionLapsed: true,
+      taskId,
+    });
+  });
+
   test("an authoritative or unrecognised read failure backs off instead of polling", () => {
     for (const status of [403, 404]) {
       expect(

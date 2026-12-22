@@ -7,6 +7,7 @@ import { Alert, Typography } from "@mui/material";
 import { type ResultsState } from "../../projects/routes";
 import { type SectionReadState } from "../../projects/sectionReads";
 import { type ResultWorkflowLifecycle } from "../../projects/workflowFacts";
+import { FailureAlert } from "../auth/SessionLapse";
 import { CenterLoader } from "../CenterLoader";
 import { WorkflowSteps } from "./WorkflowSteps";
 
@@ -28,9 +29,13 @@ const WorkflowLifecycleAlert = ({ lifecycle }: { lifecycle: ResultWorkflowLifecy
     case "unconfirmed":
     case "unknown":
       return (
-        <Alert severity="warning" sx={{ mb: 2 }}>
+        <FailureAlert
+          sessionLapsed={lifecycle.kind === "unknown" && lifecycle.sessionLapsed}
+          severity="warning"
+          sx={{ mb: 2 }}
+        >
           {lifecycle.reason}
-        </Alert>
+        </FailureAlert>
       );
     case "pending":
       return (

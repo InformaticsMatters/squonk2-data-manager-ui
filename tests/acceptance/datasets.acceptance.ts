@@ -856,10 +856,7 @@ test("a lapsed session on the file types says so where the filter is", async ({
   await request.post(sessionLapse(subject, "reads", "/type"));
   await login(page, "datasets", testInfo);
 
-  await expect(
-    page.getByText("Your session has expired, so this could not be loaded.").first(),
-  ).toBeVisible();
-  await expect(page.getByText(/required scopes/u)).toHaveCount(0);
+  await expectLapsedSession(page, "Your session has expired, so this could not be loaded.");
 });
 
 test("a lapsed session on a dataset's schema offers sign-in inside the schema dialog", async ({
@@ -896,4 +893,145 @@ test("a lapsed session on a version's content offers sign-in rather than an erro
   await expectLapsedSession(page, "Your session has expired, so this version could not be loaded.");
   await expect(page.getByText("acceptance dataset version 1", { exact: true })).toHaveCount(0);
   await expect(page).toHaveURL(`${acceptanceUrls.app}${viewerPath}`);
+});
+
+test("a lapsed session on a refresh keeps the dataset on screen beneath the sign-in", async ({
+  page,
+  request,
+}, testInfo) => {
+  const subject = subjectFor(testInfo);
+  const path = `datasets/${fixtureIds.dataset}/versions/1`;
+  await login(page, path, testInfo);
+  await expect(page.getByLabel("Select a version")).toHaveText("v1");
+
+  // The change is accepted; only the refresh it asks for is refused.
+  await request.post(sessionLapse(subject, "reads", "/dataset"));
+  await page.getByRole("button", { name: "Add a new label" }).click();
+  await page.getByLabel("Name").fill("assay");
+  await page.getByLabel("Value").fill("validated");
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+
+  // The label was added, so only the refresh is reported, inside the dialog that kept the version.
+  const dialog = page.getByRole("dialog", { name: "Dataset acceptance-dataset-v1.sdf" });
+  const lapsed = dialog
+    .getByRole("alert")
+    .filter({ hasText: "Your session has expired, so dataset data could not be loaded." });
+  await expect(lapsed).toBeVisible();
+  await expect(lapsed.getByRole("button", { name: "Login" })).toBeVisible();
+  await expect(page.getByText(/this was not done/u)).toHaveCount(0);
+  await expect(dialog.getByLabel("Select a version")).toHaveText("v1");
+  await expect(page).toHaveURL(`${acceptanceUrls.app}${path}`);
+});
+
+test("a lapsed session on the owner and editor filters offers sign-in where they are", async ({
+  page,
+  request,
+}, testInfo) => {
+  const subject = subjectFor(testInfo);
+  await request.post(sessionLapse(subject, "reads", "/user"));
+  await login(page, "datasets", testInfo);
+
+  await expectLapsedSession(page, "Your session has expired, so this could not be loaded.");
+  // The listing is not the filters' to withhold.
+  await expect(page.getByRole("link", { name: "acceptance-dataset-v2.sdf" })).toBeVisible();
+});
+
+/** A lapsed-session notification, found by what it says because a modal may hide it. */
+const lapsedNotification = (page: Page, text: string) =>
+  page.locator("[data-sonner-toast]").filter({ hasText: text });
+
+test("a lapsed session during a version's deletion offers sign-in and keeps the version", async ({
+  page,
+  request,
+}, testInfo) => {
+  const subject = subjectFor(testInfo);
+  await login(page, versionOnePath, testInfo);
+  await expect(page.getByLabel("Select a version")).toHaveText("v1");
+
+  await request.post(sessionLapse(subject, "writes"));
+  await page.getByText("Delete this Version of the Dataset", { exact: true }).click();
+  await page
+    .getByRole("dialog", { name: "Delete v1" })
+    .getByRole("button", { name: "Delete" })
+    .click();
+
+  const lapsed = lapsedNotification(page, "your session has expired");
+  await expect(lapsed).toBeVisible();
+  await expect(lapsed.getByText("Login", { exact: true })).toBeVisible();
+  await expect(
+    page.getByText(/no longer have permission|not allowed|required scopes/u),
+  ).toHaveCount(0);
+  await expect(page.getByText("Dataset version deleted")).toHaveCount(0);
+  await expect(page).toHaveURL(`${acceptanceUrls.app}${versionOnePath}`);
+});
+
+test("a lapsed session during bulk deletion offers sign-in rather than a partial refusal", async ({
+  page,
+  request,
+}, testInfo) => {
+  const subject = subjectFor(testInfo);
+  await login(page, "datasets", testInfo);
+
+  await page
+    .getByRole("row")
+    .filter({ has: page.getByRole("link", { name: "acceptance-dataset-v2.sdf" }) })
+    .getByRole("checkbox")
+    .check();
+  await expect(page.getByText("Selected: 2")).toBeVisible();
+
+  await request.post(sessionLapse(subject, "writes"));
+  await page.getByRole("button", { name: "Delete selected datasets" }).click();
+  await page
+    .getByRole("dialog", { name: "Delete selected" })
+    .getByRole("button", { name: "Delete" })
+    .click();
+
+  const lapsed = lapsedNotification(
+    page,
+    "Your session has expired, so 2 dataset(s) could not be deleted or confirmed deleted.",
+  );
+  await expect(lapsed).toBeVisible({ timeout: 20_000 });
+  await expect(lapsed.getByText("Login", { exact: true })).toBeVisible();
+  await expect(page.getByText("2 dataset(s) could not be deleted", { exact: true })).toHaveCount(0);
+  // Nothing was removed, so the selection stays for the retry after signing in.
+  await expect(page.getByText("Selected: 2")).toBeVisible();
+});
+
+test("a lapsed session during an attachment keeps the choices and offers sign-in", async ({
+  page,
+  request,
+}, testInfo) => {
+  const subject = subjectFor(testInfo);
+  await login(page, versionOnePath, testInfo);
+
+  await page.getByText("Attach Dataset to a Project", { exact: true }).click();
+  const attachDialog = page.getByRole("dialog", { name: attachDialogName });
+  await attachDialog.getByLabel("Project").click();
+  await page.getByRole("option", { name: partnerTarget }).click();
+  await attachDialog.getByLabel("Path").fill("/inputs");
+
+  await request.post(sessionLapse(subject, "writes"));
+  await attachDialog.getByRole("button", { name: "Attach" }).click();
+  const refused = attachDialog
+    .getByRole("alert")
+    .filter({ hasText: "Your session has expired, so nothing was attached to Partner Project." });
+  await expect(refused).toBeVisible();
+  await expect(refused.getByRole("button", { name: "Login" })).toBeVisible();
+  await expect(attachDialog.getByLabel("Project")).toHaveText(partnerTarget);
+  await expect(attachDialog.getByLabel("Path")).toHaveValue("/inputs");
+
+  // Accepted, then unfollowable: the work may still finish, so it is never said not to have.
+  await request.post(sessionLapse(subject, "reads", "/task"));
+  await attachDialog.getByRole("button", { name: "Attach" }).click();
+  const unconfirmed = attachDialog
+    .getByRole("alert")
+    .filter({
+      hasText:
+        "Dataset attachment was accepted, but your session has expired, so whether it finished could not be confirmed.",
+    });
+  await expect(unconfirmed).toBeVisible({ timeout: 20_000 });
+  await expect(unconfirmed).toContainText("It may still finish attaching to Partner Project");
+  await expect(unconfirmed.getByRole("button", { name: "Login" })).toBeVisible();
+  await expect(attachDialog.getByText(/Nothing was attached/u)).toHaveCount(0);
+  await expect(attachDialog.getByText(/required scopes/u)).toHaveCount(0);
 });

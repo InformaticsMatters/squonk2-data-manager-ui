@@ -7,6 +7,7 @@ import {
   resultInstanceKind,
   type ResultInstanceLifecycle,
 } from "../../projects/instanceFacts";
+import { FailureAlert } from "../auth/SessionLapse";
 import { InstanceOverview } from "./InstanceOverview";
 import { JobDetails } from "./JobDetails";
 
@@ -29,9 +30,13 @@ const InstanceLifecycleAlert = ({ lifecycle }: { lifecycle: ResultInstanceLifecy
     case "unconfirmed":
     case "unknown":
       return (
-        <Alert severity="warning" sx={{ mb: 2 }}>
+        <FailureAlert
+          sessionLapsed={lifecycle.kind === "unknown" && lifecycle.sessionLapsed}
+          severity="warning"
+          sx={{ mb: 2 }}
+        >
           {lifecycle.reason}
-        </Alert>
+        </FailureAlert>
       );
     case "pending":
     case "succeeded":

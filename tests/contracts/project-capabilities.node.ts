@@ -74,12 +74,16 @@ const missingSubscriptionReasons = {
   execution: {
     failed:
       "Work can't be run right now because this project's subscription couldn't be loaded. Try again later.",
+    lapsed:
+      "Work can't be run right now because your session has expired. Sign in again to run it.",
     refused:
       "You can't run work in this project because you don't have access to its subscription.",
   },
   files: {
     failed:
       "Files can't be changed right now because this project's subscription couldn't be loaded. Try again later.",
+    lapsed:
+      "Files can't be changed right now because your session has expired. Sign in again to change them.",
     refused:
       "You can't change files in this project because you don't have access to its subscription.",
   },
@@ -313,6 +317,10 @@ test.describe("A project whose linked subscription could not be read", () => {
       );
       expect(evaluate({ ...facts(base), ancestry: { kind: "unreadable" } })).toEqual(
         disabled(missingReasons.failed),
+      );
+      // A refused token is the caller's session, so the way back is signing in, not waiting.
+      expect(evaluate({ ...facts(base), ancestry: { kind: "session-lapsed" } })).toEqual(
+        disabled(missingReasons.lapsed),
       );
     }
   });

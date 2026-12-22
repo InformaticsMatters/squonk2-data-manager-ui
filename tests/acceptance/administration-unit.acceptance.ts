@@ -437,3 +437,25 @@ test("a caller without authority sees the reason rather than a missing control",
   await expect(page.getByRole("button", { name: "Delete unit" })).toBeDisabled();
   await expect(page.getByText("You must be the unit owner to delete this unit.")).toBeVisible();
 });
+
+test("a lapsed session while deleting a unit offers sign-in and keeps the unit", async ({
+  page,
+  request,
+}, testInfo) => {
+  const subject = subjectFor(testInfo);
+  const path = `administration/units/${fixtureIds.otherUnit}/access`;
+  await login(page, path, testInfo);
+
+  await request.post(`${acceptanceUrls.control}/scenario/${subject}/session-lapse?on=writes`);
+  await page.getByRole("button", { name: "Delete unit" }).click();
+  await page.getByRole("button", { name: "Delete", exact: true }).click();
+
+  const lapsed = page
+    .locator("[data-sonner-toast]")
+    .filter({ hasText: "Your session has expired, so this was not done." });
+  await expect(lapsed).toBeVisible();
+  await expect(lapsed.getByText("Login", { exact: true })).toBeVisible();
+  await expect(page.getByText("Unit deleted")).toHaveCount(0);
+  await expect(page.getByText(/must be removed first|required scopes/u)).toHaveCount(0);
+  await expect(page).toHaveURL(`${acceptanceUrls.app}${path}`);
+});

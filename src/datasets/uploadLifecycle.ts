@@ -2,7 +2,9 @@ import { isAxiosError } from "axios";
 
 import {
   classifyTransportFailure,
+  isSessionLapse,
   isTransientTransportFailure,
+  type SessionLapseMark,
 } from "../api/runtime/classifyTransportFailure";
 
 /**
@@ -10,17 +12,17 @@ import {
  *
  * The record is what the form itself owns, keyed by the file's own identity: the request it made,
  * and — once a task has settled — the answer it gave. Promoting a settled answer into the record is
- * what lets the poll stop without the file forgetting how it ended. A request whose token was
- * refused is `sessionLapsed`, so signing in again is offered beside its reason.
+ * what lets the poll stop without the file forgetting how it ended. A request or progress read
+ * whose token was refused is `sessionLapsed`, so signing in again is offered beside its reason.
  */
 export type DatasetUploadRecord =
   | { kind: "accepted"; taskId: string }
   | { kind: "idle" }
   | { kind: "processed"; taskId: string }
   | { kind: "processing-failed"; reason: string; taskId: string }
-  | { kind: "processing-unknown"; reason: string; taskId: string }
-  | { kind: "request-failed"; reason: string; sessionLapsed?: true }
-  | { kind: "sending"; progress: number };
+  | { kind: "sending"; progress: number }
+  | (SessionLapseMark & { kind: "processing-unknown"; reason: string; taskId: string })
+  | (SessionLapseMark & { kind: "request-failed"; reason: string });
 
 /**
  * The whole state of one file's upload, including what its task is saying right now.
@@ -120,11 +122,20 @@ export const datasetUploadRequestFailure = (error: unknown): DatasetUploadRecord
 };
 
 /** A read that may succeed next time keeps the file processing; anything else stops the poll. */
-const classifyTaskReadFailure = (taskError: unknown, taskId: string): DatasetUploadState =>
-  isTransientTransportFailure(taskError)
+const classifyTaskReadFailure = (taskError: unknown, taskId: string): DatasetUploadState => {
+  if (isTransientTransportFailure(taskError)) {
+    return {
+      kind: "processing-unconfirmed",
+      reason: "Upload progress could not be read. This file is still being processed.",
+      taskId,
+    };
+  }
+  return isSessionLapse(taskError)
     ? {
-        kind: "processing-unconfirmed",
-        reason: "Upload progress could not be read. This file is still being processed.",
+        kind: "processing-unknown",
+        reason:
+          "Your session has expired, so upload progress could not be read. Sign in again to check it; the file may still be processed.",
+        sessionLapsed: true,
         taskId,
       }
     : {
@@ -132,6 +143,7 @@ const classifyTaskReadFailure = (taskError: unknown, taskId: string): DatasetUpl
         reason: "Upload progress could not be established. Retry this file to check it again.",
         taskId,
       };
+};
 
 export const classifyDatasetUpload = ({
   record,

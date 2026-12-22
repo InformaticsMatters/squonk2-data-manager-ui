@@ -1,6 +1,6 @@
 import { Alert, Button } from "@mui/material";
 
-import { SignInAgain } from "../components/auth/SessionLapse";
+import { SessionLapsedAlert } from "../components/auth/SessionLapse";
 import { RetryIcon } from "../components/icons";
 import { type SectionReadReport } from "./sectionReads";
 
@@ -29,10 +29,10 @@ export const SectionReadAlerts = ({
       </Alert>
     ) : null}
     {report.sessionLapsed ? (
-      <Alert action={<SignInAgain />} severity="warning" sx={{ mb: 2 }}>
+      <SessionLapsedAlert sx={{ mb: 2 }}>
         Your session has expired, so some content could not be refreshed. What is shown is still
         yours; sign in again to work with it.
-      </Alert>
+      </SessionLapsedAlert>
     ) : null}
     {report.retryable ? (
       <Alert

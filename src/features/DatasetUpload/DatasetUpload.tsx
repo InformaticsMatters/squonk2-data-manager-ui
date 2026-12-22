@@ -113,9 +113,7 @@ export const DatasetUpload = () => {
     );
     updateRecord(fileWrapper.id, record);
     if (record.kind === "request-failed") {
-      record.sessionLapsed
-        ? feedback.sessionLapsed(record.reason)
-        : feedback.failure(record.reason);
+      feedback.failed(record);
     }
   };
 

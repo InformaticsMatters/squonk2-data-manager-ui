@@ -34,14 +34,20 @@ export const WorkflowInputsAndOutputs = ({
 
   // The definition is what names and titles the workflow's inputs and outputs, so until it answers
   // neither section can say anything about them.
+  // A definition already read stays shown beneath a refresh that failed.
   const unread = isLoading ? (
     <CenterLoader />
-  ) : isError ? (
+  ) : isError && definition === undefined ? (
     <ReadFailureAlert error={error} />
   ) : undefined;
 
   return (
     <Grid container sx={{ mb: 2 }}>
+      {isError && definition !== undefined ? (
+        <Grid size={12}>
+          <ReadFailureAlert error={error} sx={{ mb: 2 }} />
+        </Grid>
+      ) : null}
       <Grid size={{ sm: 6, xs: 12 }}>
         <PageSection level={3} title="Inputs">
           {unread ?? (

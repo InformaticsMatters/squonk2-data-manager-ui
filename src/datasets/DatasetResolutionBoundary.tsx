@@ -3,8 +3,8 @@ import { type ReactNode } from "react";
 import { Alert, Button, type SxProps, type Theme } from "@mui/material";
 import NextError from "next/error";
 
-import { classifyTransportFailure } from "../api/runtime/classifyTransportFailure";
-import { SignInAgain } from "../components/auth/SessionLapse";
+import { isSessionLapse } from "../api/runtime/classifyTransportFailure";
+import { SessionLapsedAlert } from "../components/auth/SessionLapse";
 import { RetryIcon } from "../components/icons";
 import { type DatasetVersionResolution } from "./resolveDatasetVersion";
 
@@ -23,11 +23,11 @@ export interface DatasetLoadErrorProps {
  * it says so and offers the sign-in that recovers it, where retrying would only be refused again.
  */
 export const DatasetLoadError = ({ error, message, onRetry, sx }: DatasetLoadErrorProps) =>
-  classifyTransportFailure(error).kind === "token-refused" ? (
-    <Alert action={<SignInAgain />} severity="warning" sx={sx}>
+  isSessionLapse(error) ? (
+    <SessionLapsedAlert sx={sx}>
       Your session has expired, so dataset data could not be loaded. Sign in again to see it;
       nothing about your datasets has changed.
-    </Alert>
+    </SessionLapsedAlert>
   ) : (
     <Alert
       action={
@@ -43,10 +43,13 @@ export const DatasetLoadError = ({ error, message, onRetry, sx }: DatasetLoadErr
   );
 
 export interface DatasetResolutionBoundaryProps {
-  children: (resolution: ResolvedDatasetVersion) => ReactNode;
+  /**
+   * What was resolved, and — after a refresh that failed — the failure to show above it, placed by
+   * the caller so it stays inside whatever dialog holds the version.
+   */
+  children: (resolution: ResolvedDatasetVersion, failure: ReactNode) => ReactNode;
   error: unknown;
   errorMessage: string;
-  errorSx?: SxProps<Theme>;
   onRetry: () => void;
   resolution: DatasetVersionResolution;
 }
@@ -55,18 +58,22 @@ export const DatasetResolutionBoundary = ({
   children,
   error,
   errorMessage,
-  errorSx,
   onRetry,
   resolution,
 }: DatasetResolutionBoundaryProps) => {
-  if (error) {
-    return <DatasetLoadError error={error} message={errorMessage} sx={errorSx} onRetry={onRetry} />;
+  const failure = error ? (
+    <DatasetLoadError error={error} message={errorMessage} onRetry={onRetry} />
+  ) : null;
+  // A refresh that failed leaves what was already resolved on screen beneath what went wrong:
+  // nothing it says establishes that the version is gone (`CONTEXT.md`, **Refusal**).
+  if (resolution.kind === "resolved") {
+    return children(resolution, failure);
+  }
+  if (failure) {
+    return failure;
   }
   if (resolution.kind === "dataset-not-found") {
     return <NextError statusCode={404} title="Dataset not found" />;
   }
-  if (resolution.kind === "version-not-found") {
-    return <NextError statusCode={404} title="Dataset version not found" />;
-  }
-  return children(resolution);
+  return <NextError statusCode={404} title="Dataset version not found" />;
 };

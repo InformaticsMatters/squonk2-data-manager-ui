@@ -131,9 +131,7 @@ export const NewVersionListItem = ({
     );
     setRecord(settled);
     if (settled.kind === "request-failed") {
-      settled.sessionLapsed
-        ? feedback.sessionLapsed(settled.reason)
-        : feedback.failure(settled.reason);
+      feedback.failed(settled);
     }
   };
 

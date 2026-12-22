@@ -79,7 +79,9 @@ const phasePresentation = (
     case "delete-unconfirmed":
       return { message: state.reason, severity: "warning" };
     case "delete-unusable":
-      return { message: state.reason, retry: "Check again", severity: "warning" };
+      return state.sessionLapsed
+        ? { message: state.reason, sessionLapsed: true, severity: "warning" }
+        : { message: state.reason, retry: "Check again", severity: "warning" };
     case "delete-failed":
       return { message: state.reason, severity: "error", status: "failed" };
     case "cleaning-up":
@@ -88,14 +90,11 @@ const phasePresentation = (
         severity: "info",
         status: "running",
       };
+    // While the session has lapsed a retry can only be refused again, so sign-in is offered in
+    // its place; signing in returns here, and the deletion is followed again from its task.
     case "cleanup-failed":
       return state.sessionLapsed
-        ? {
-            message: state.reason,
-            retry: "Retry subscription deletion",
-            sessionLapsed: true,
-            severity: "warning",
-          }
+        ? { message: state.reason, sessionLapsed: true, severity: "warning" }
         : {
             message: state.reason,
             retry: "Retry subscription deletion",

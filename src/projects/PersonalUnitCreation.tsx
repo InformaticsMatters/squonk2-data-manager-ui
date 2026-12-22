@@ -1,6 +1,6 @@
-import { Alert, Button, Stack } from "@mui/material";
+import { Button, Stack } from "@mui/material";
 
-import { SessionLapsedAlert } from "../components/auth/SessionLapse";
+import { FailureAlert } from "../components/auth/SessionLapse";
 import { PersonalUnitIcon } from "../components/icons";
 import { usePersonalUnitCreation } from "./usePersonalUnitCreation";
 
@@ -27,13 +27,9 @@ export const PersonalUnitCreation = () => {
         {creating ? "Creating..." : "Create personal unit"}
       </Button>
       {state.kind === "failed" ? (
-        state.sessionLapsed ? (
-          <SessionLapsedAlert sx={{ alignSelf: "stretch" }}>{state.reason}</SessionLapsedAlert>
-        ) : (
-          <Alert severity="error" sx={{ alignSelf: "stretch" }}>
-            {state.reason}
-          </Alert>
-        )
+        <FailureAlert sessionLapsed={state.sessionLapsed} sx={{ alignSelf: "stretch" }}>
+          {state.reason}
+        </FailureAlert>
       ) : null}
     </Stack>
   );

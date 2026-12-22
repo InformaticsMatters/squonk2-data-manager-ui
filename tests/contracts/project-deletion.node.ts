@@ -129,6 +129,16 @@ test.describe("Project deletion progress", () => {
     ).toEqual({ state: failed.state });
   });
 
+  test("a progress read refused for a lapsed session carries the lapse into the stopped state", () => {
+    const reason = "Your session has expired, so this task's progress could not be read.";
+    expect(
+      transitionProjectDeletion(requested(), {
+        kind: "progress",
+        lifecycle: { kind: "unknown", reason, sessionLapsed: true },
+      }).state,
+    ).toEqual({ kind: "delete-unusable", productId, reason, sessionLapsed: true, taskId });
+  });
+
   test("stops cleanup for a result this client cannot interpret, and retries the read alone", () => {
     const unusable = transitionProjectDeletion(requested(), {
       kind: "progress",

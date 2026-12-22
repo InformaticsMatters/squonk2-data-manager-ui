@@ -2,6 +2,7 @@ import { type DatasetVersionSummary } from "@/api/data-manager";
 
 import { ListItemButton, ListItemText } from "@mui/material";
 
+import { sessionLapseOf } from "../../../../api/runtime/classifyTransportFailure";
 import { DeleteIcon } from "../../../../components/icons";
 import { WarningDeleteButton } from "../../../../components/WarningDeleteButton";
 import { type DatasetCapability } from "../../../../datasets/capabilities";
@@ -57,7 +58,9 @@ export const DeleteDatasetListItem = ({
             datasetId,
             version.version,
           );
-          message ? feedback.error(message) : feedback.failure(error);
+          message
+            ? feedback.failed({ reason: message, ...sessionLapseOf(error) })
+            : feedback.failure(error);
           throw error;
         }
       }}

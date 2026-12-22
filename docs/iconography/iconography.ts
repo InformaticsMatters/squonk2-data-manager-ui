@@ -771,6 +771,11 @@ export const areas: Area[] = [
           { element: "warning", concepts: "warning", was: "ReportProblemOutlined" },
           { element: "error", concepts: "error", was: "ErrorOutline" },
           { element: "Retry button inside alerts", concepts: "retry", priority: "medium" },
+          {
+            element: "Login button inside a lapsed-session alert or feedback",
+            concepts: "signIn",
+            priority: "medium",
+          },
         ],
       },
       {

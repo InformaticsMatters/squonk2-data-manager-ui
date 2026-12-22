@@ -26,6 +26,29 @@ export const SessionLapsedAlert = ({
 );
 
 /**
+ * A failure's own sentence, said as a lapsed session where it was one, so no screen decides for
+ * itself how a lapse looks.
+ */
+export const FailureAlert = ({
+  children,
+  sessionLapsed = false,
+  severity = "error",
+  sx,
+}: {
+  children: ReactNode;
+  sessionLapsed?: boolean;
+  severity?: AlertColor;
+  sx?: SxProps<Theme>;
+}) =>
+  sessionLapsed ? (
+    <SessionLapsedAlert sx={sx}>{children}</SessionLapsedAlert>
+  ) : (
+    <Alert severity={severity} sx={sx}>
+      {children}
+    </Alert>
+  );
+
+/**
  * A failed read with no sentence of its own: the service's account of it, or a lapsed session
  * reported as one.
  */
@@ -37,11 +60,8 @@ export const ReadFailureAlert = ({
   error: unknown;
   severity?: AlertColor;
   sx?: SxProps<Theme>;
-}) =>
-  isSessionLapse(error) ? (
-    <SessionLapsedAlert sx={sx}>{readFailureText(error)}</SessionLapsedAlert>
-  ) : (
-    <Alert severity={severity} sx={sx}>
-      {readFailureText(error)}
-    </Alert>
-  );
+}) => (
+  <FailureAlert sessionLapsed={isSessionLapse(error)} severity={severity} sx={sx}>
+    {readFailureText(error)}
+  </FailureAlert>
+);

@@ -27,7 +27,7 @@ import { administrationLinks } from "../administration/routes";
 import { sessionLapseOf } from "../api/runtime/classifyTransportFailure";
 import { capabilityReason } from "../application/capability";
 import { useFamilyRoute } from "../application/FamilyRouteResolution";
-import { SessionLapsedAlert, SignInAgain } from "../components/auth/SessionLapse";
+import { FailureAlert } from "../components/auth/SessionLapse";
 import { AddIcon, BackIcon, RetryIcon } from "../components/icons";
 import { useIsEvaluator } from "../hooks/useIsAuthorized";
 import { isProductId, isUnitId } from "../routing/identifiers";
@@ -583,11 +583,7 @@ export const ProjectCreate = () => {
         ) : null}
         {pending ? <Alert severity="info">Project creation is in progress.</Alert> : null}
         {failure ? (
-          failure.sessionLapsed ? (
-            <SessionLapsedAlert>{failure.reason}</SessionLapsedAlert>
-          ) : (
-            <Alert severity="error">{failure.reason}</Alert>
-          )
+          <FailureAlert sessionLapsed={failure.sessionLapsed}>{failure.reason}</FailureAlert>
         ) : null}
         {lifecycle.kind === "product-failed" && !lifecycle.retryable ? (
           <Alert severity="warning">
@@ -606,12 +602,9 @@ export const ProjectCreate = () => {
           </Alert>
         ) : null}
         {lifecycle.kind === "cleanup-failed" ? (
-          <Alert
-            action={lifecycle.sessionLapsed ? <SignInAgain /> : undefined}
-            severity={lifecycle.sessionLapsed ? "warning" : "error"}
-          >
+          <FailureAlert sessionLapsed={lifecycle.sessionLapsed}>
             {lifecycle.reason} <SubscriptionRecovery productId={lifecycle.productId} />
-          </Alert>
+          </FailureAlert>
         ) : null}
         {lifecycle.kind === "released" ? (
           <Alert severity="warning">
@@ -714,8 +707,11 @@ export const ProjectCreate = () => {
           label="Private project"
         />
         <Stack direction="row" spacing={2}>
-          {(lifecycle.kind === "product-failed" && lifecycle.retryable) ||
-          lifecycle.kind === "project-failed" ? (
+          {/* While the session has lapsed a retry can only be refused again, so the sign-in beside
+              the failure is the way forward, and the retry returns once that is taken. */}
+          {((lifecycle.kind === "product-failed" && lifecycle.retryable) ||
+            lifecycle.kind === "project-failed") &&
+          !lifecycle.sessionLapsed ? (
             <Button
               disabled={pending}
               startIcon={<RetryIcon />}

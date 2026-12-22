@@ -20,8 +20,11 @@ import { useForm } from "@tanstack/react-form";
 import NextLink from "next/link";
 import { z } from "zod/mini";
 
-import { classifyTransportFailure } from "../../../../../api/runtime/classifyTransportFailure";
-import { SignInAgain } from "../../../../../components/auth/SessionLapse";
+import {
+  type SessionLapseMark,
+  sessionLapseOf,
+} from "../../../../../api/runtime/classifyTransportFailure";
+import { FailureAlert } from "../../../../../components/auth/SessionLapse";
 import { AttachIcon } from "../../../../../components/icons";
 import { FormModalWrapper } from "../../../../../components/modals/FormModalWrapper";
 import {
@@ -75,11 +78,11 @@ type FormType = z.infer<typeof schema>;
 type AttachmentProgress =
   | { kind: "attached"; path: string; target: AttachmentTarget }
   | { kind: "attaching"; target: AttachmentTarget }
-  | { kind: "failed"; reason: string; sessionLapsed?: boolean }
   | { kind: "idle" }
+  | (SessionLapseMark & { kind: "failed"; reason: string })
   // A task this client stopped waiting on is not a failure: the work may yet finish, so it is read
   // as the open question it is rather than as an error the Data Manager never reported.
-  | { kind: "unsettled"; reason: string };
+  | (SessionLapseMark & { kind: "unsettled"; reason: string });
 
 /**
  * MuiListItem with a click action that opens a modal allowing a dataset to be attached to a project.
@@ -157,12 +160,8 @@ export const AttachDatasetListItem = ({ datasetId, version }: AttachDatasetListI
         const reason = message ?? unclassifiedAttachmentFailureMessage(getErrorMessage(error));
         setProgress(
           error instanceof DatasetTaskPollingError
-            ? { kind: "unsettled", reason }
-            : {
-                kind: "failed",
-                reason,
-                sessionLapsed: classifyTransportFailure(error).kind === "token-refused",
-              },
+            ? { kind: "unsettled", reason, ...sessionLapseOf(error) }
+            : { kind: "failed", reason, ...sessionLapseOf(error) },
         );
       }
       return {};
@@ -341,15 +340,16 @@ export const AttachDatasetListItem = ({ datasetId, version }: AttachDatasetListI
           </Alert>
         )}
         {progress.kind === "failed" && (
-          <Alert
-            action={progress.sessionLapsed ? <SignInAgain /> : undefined}
-            severity={progress.sessionLapsed ? "warning" : "error"}
-          >
+          <FailureAlert sessionLapsed={progress.sessionLapsed}>
             {progress.sessionLapsed ? null : <b>Error: </b>}
             {progress.reason}
-          </Alert>
+          </FailureAlert>
         )}
-        {progress.kind === "unsettled" && <Alert severity="warning">{progress.reason}</Alert>}
+        {progress.kind === "unsettled" && (
+          <FailureAlert sessionLapsed={progress.sessionLapsed} severity="warning">
+            {progress.reason}
+          </FailureAlert>
+        )}
       </FormModalWrapper>
     </>
   );

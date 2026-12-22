@@ -45,9 +45,10 @@ const ResolvedDatasetViewer = ({
       resolution={resolution}
       onRetry={() => void refetch()}
     >
-      {({ version }) => (
+      {({ version }, failure) => (
         <>
           <PageHead parts={[version.file_name, "Datasets"]} />
+          {failure}
           {/* An explicit return leaves the viewer rather than stacking it in history, exactly as
               closing the route-driven dataset detail does. */}
           <Button

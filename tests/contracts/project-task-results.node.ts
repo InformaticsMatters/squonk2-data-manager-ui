@@ -403,3 +403,19 @@ test("one module owns the addressed task read, its polling, and the deletion tha
   expect(deleteButton).toContain("useResultCommands");
   expect(deleteButton).not.toMatch(/useQueryClient|invalidateQueries|useDeleteTask/u);
 });
+
+test("a progress read refused for a lapsed session says so, so sign-in is offered beside it", () => {
+  const tokenRefusal = {
+    isAxiosError: true,
+    response: {
+      data: { detail: "Provided token does not have the required scopes. Provided: []" },
+      status: 403,
+    },
+  };
+  expect(resolveResultTaskLifecycle({ taskError: tokenRefusal })).toEqual({
+    kind: "unknown",
+    reason:
+      "Your session has expired, so this task's progress could not be read. Sign in again to check it; nothing about it has changed.",
+    sessionLapsed: true,
+  });
+});

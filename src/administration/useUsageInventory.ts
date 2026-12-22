@@ -22,8 +22,9 @@ import {
 
 /**
  * A confirmed refusal or absence is the report's own answer, and a lapsed session is the caller's,
- * so each is presented where the report is. Anything else is worth asking again, and only reaches the task's retry boundary while there
- * is no readable report to keep: once one has been read, a failed refresh leaves it on screen.
+ * so each is presented where the report is. Anything else is worth asking again, and only reaches
+ * the task's retry boundary while there is no readable report to keep: once one has been read, a
+ * failed refresh leaves it on screen.
  */
 const reportQuery = {
   throwOnError: (error: unknown, query: { state: { data: unknown } }) =>

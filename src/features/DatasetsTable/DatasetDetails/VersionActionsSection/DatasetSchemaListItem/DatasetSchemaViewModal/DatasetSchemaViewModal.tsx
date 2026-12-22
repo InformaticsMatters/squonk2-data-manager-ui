@@ -1,13 +1,10 @@
 import { type FC, useMemo } from "react";
 
-import { Alert, Typography } from "@mui/material";
+import { Typography } from "@mui/material";
 import { createColumnHelper, type TableOptions } from "@tanstack/react-table";
 
 import { isSessionLapse } from "../../../../../../api/runtime/classifyTransportFailure";
-import {
-  ReadFailureAlert,
-  SessionLapsedAlert,
-} from "../../../../../../components/auth/SessionLapse";
+import { FailureAlert, ReadFailureAlert } from "../../../../../../components/auth/SessionLapse";
 import { CenterLoader } from "../../../../../../components/CenterLoader";
 import {
   DataTable,
@@ -140,7 +137,8 @@ export const DatasetSchemaViewModal: FC<DatasetSchemaViewModalProps> = ({
       return <CenterLoader />;
     }
 
-    if (isSchemaError) {
+    // A schema already read stays shown beneath a refresh that failed.
+    if (isSchemaError && fields === undefined) {
       return <ReadFailureAlert error={schemaError} severity="warning" />;
     }
 
@@ -165,16 +163,13 @@ export const DatasetSchemaViewModal: FC<DatasetSchemaViewModalProps> = ({
 
     return (
       <>
+        {isSchemaError ? <ReadFailureAlert error={schemaError} severity="warning" /> : null}
         {!!isSavingError &&
-          savingErrors.map(({ type, error }) => {
-            return isSessionLapse(error) ? (
-              <SessionLapsedAlert key={type}>{sessionLapsedCommandMessage}</SessionLapsedAlert>
-            ) : (
-              <Alert key={type} severity="warning">
-                {getErrorMessage(error)}
-              </Alert>
-            );
-          })}
+          savingErrors.map(({ type, error }) => (
+            <FailureAlert key={type} sessionLapsed={isSessionLapse(error)} severity="warning">
+              {isSessionLapse(error) ? sessionLapsedCommandMessage : getErrorMessage(error)}
+            </FailureAlert>
+          ))}
 
         <DataTable
           columns={columns}

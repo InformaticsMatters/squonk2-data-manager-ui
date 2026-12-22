@@ -769,3 +769,29 @@ test("a lapsed session on the instance's job offers sign-in where its inputs wou
   await expect(lapsed.getByRole("button", { name: "Login" })).toBeVisible();
   await expect(page.getByText(/required scopes|do not have access/u)).toHaveCount(0);
 });
+
+test("a lapsed session while terminating offers sign-in and keeps the instance", async ({
+  page,
+  request,
+}, testInfo) => {
+  const subject = subjectFor(testInfo);
+  await request.post(`${scenario(subject)}/instance-stage?stage=running`);
+  await login(page, jobDetail, testInfo);
+  await expect(page.getByText("Running", { exact: true })).toBeVisible();
+
+  await request.post(`${scenario(subject)}/session-lapse?on=writes`);
+  await page.getByRole("button", { name: "Terminate" }).click();
+  await page
+    .getByRole("dialog", { name: "Terminate Instance" })
+    .getByRole("button", { name: "Terminate" })
+    .click();
+
+  const lapsed = page
+    .locator("[data-sonner-toast]")
+    .filter({ hasText: "Your session has expired, so this was not done." });
+  await expect(lapsed).toBeVisible();
+  await expect(lapsed.getByText("Login", { exact: true })).toBeVisible();
+  await expect(page.getByText("Instance has been terminated")).toHaveCount(0);
+  await expect(page.getByText(/required scopes|do not have access/u)).toHaveCount(0);
+  await expect(page).toHaveURL(`${acceptanceUrls.app}${jobDetail}`);
+});

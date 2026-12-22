@@ -82,6 +82,9 @@ const isTimeout = (cause: unknown): boolean => {
 const tokenWord = /\btokens?\b/iu;
 const scopeWord = /\bscopes?\b/iu;
 
+/** Whether the service's own words for a `403` are about the token rather than the resource. */
+const isTokenRefusalReason = (reason: string) => tokenWord.test(reason) && scopeWord.test(reason);
+
 /**
  * Whether a refusal was about the credential presented rather than the resource addressed.
  *
@@ -97,8 +100,6 @@ const scopeWord = /\bscopes?\b/iu;
  * `Response` carries its body unread and can only be awaited, so a refusal arriving as one is
  * always the resource's answer here; nothing in the application throws one.
  */
-const isTokenRefusalReason = (reason: string) => tokenWord.test(reason) && scopeWord.test(reason);
-
 const isTokenRefusal = (cause: unknown): boolean => {
   const reason = apiFailureReason(cause);
   return reason !== null && isTokenRefusalReason(reason);
@@ -149,14 +150,23 @@ export const classifyTransportFailure = (cause: unknown): TransportFailure => {
 
 /**
  * Whether a failure is a lapsed session: the service refused the token the request carried, which
- * says nothing about what the request addressed (`CONTEXT.md`, **Refusal**).
+ * says nothing about what the request addressed (`CONTEXT.md`, **Refusal**). A failure this client
+ * raised because of one — a task it could no longer follow — is one too, through its `cause`.
  */
 export const isSessionLapse = (cause: unknown): boolean =>
-  classifyTransportFailure(cause).kind === "token-refused";
+  classifyTransportFailure(cause).kind === "token-refused" ||
+  (cause instanceof Error && cause.cause !== undefined && isSessionLapse(cause.cause));
 
-/** A lapsed session as a mark a failure record carries, so sign-in is offered beside its reason. */
-export const sessionLapseOf = (cause: unknown): { sessionLapsed?: true } =>
+/** The mark a failure record carries when its session lapsed, so sign-in is offered beside it. */
+export type SessionLapseMark = { sessionLapsed?: true };
+
+/** The mark for one failure. */
+export const sessionLapseOf = (cause: unknown): SessionLapseMark =>
   isSessionLapse(cause) ? { sessionLapsed: true } : {};
+
+/** Carries the mark from the event that met it to the state it leaves, and nothing else. */
+export const carrySessionLapse = ({ sessionLapsed }: SessionLapseMark): SessionLapseMark =>
+  sessionLapsed ? { sessionLapsed } : {};
 
 /**
  * The same, for a refusal known only by its status and the service's own words, as a server-side

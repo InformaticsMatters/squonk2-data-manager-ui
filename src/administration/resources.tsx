@@ -18,7 +18,7 @@ import {
   classifyTransportFailure,
   type TransportFailure,
 } from "../api/runtime/classifyTransportFailure";
-import { SignInAgain } from "../components/auth/SessionLapse";
+import { SessionLapsedAlert, SignInAgain } from "../components/auth/SessionLapse";
 import { RetryIcon } from "../components/icons";
 import { IdentitySkeleton } from "../components/skeletons";
 import { useSettledQuery } from "../hooks/useSettledQuery";
@@ -208,9 +208,9 @@ const AddressedResourceAnswer = <TResource,>({
       return (
         <>
           {answer.data === undefined ? <PageTitle>{section}</PageTitle> : null}
-          <Alert action={<SignInAgain />} severity="warning" sx={{ mb: 2 }}>
+          <SessionLapsedAlert sx={{ mb: 2 }}>
             {presentAdministrationFailure(failure).message}
-          </Alert>
+          </SessionLapsedAlert>
           {answer.data === undefined ? null : (
             <Fragment key={identity(answer.data)}>{children(answer.data)}</Fragment>
           )}

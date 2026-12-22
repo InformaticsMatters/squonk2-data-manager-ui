@@ -1,4 +1,4 @@
-import { type FC } from "react";
+import { type FC, type ReactNode } from "react";
 
 import { type DatasetSummary, type DatasetVersionSummary } from "@/api/data-manager";
 
@@ -37,6 +37,8 @@ export interface DatasetDetailsProps {
    * Name of the dataset.
    */
   datasetName: string;
+  /** A refresh that failed, shown above the details it left in place. */
+  failure?: ReactNode;
   freshness: DatasetFactsFreshness;
   onClose: () => void;
   onVersionChange: (version: DatasetVersionSummary) => void;
@@ -51,6 +53,7 @@ export const DatasetDetails: FC<DatasetDetailsProps> = ({
   dataset,
   version,
   datasetName,
+  failure,
   freshness,
   onClose,
   onVersionChange,
@@ -79,6 +82,7 @@ export const DatasetDetails: FC<DatasetDetailsProps> = ({
       onClose={onClose}
     >
       <Container maxWidth="md">
+        {failure}
         <PageSection level={2} title="Dataset Actions">
           <>
             {/* A new version succeeds the dataset's latest one, which is the same version the

@@ -2,7 +2,10 @@ import { getGetTaskQueryOptions } from "@/api/data-manager/task";
 
 import { type QueryClient } from "@tanstack/react-query";
 
-import { isTransientTransportFailure } from "../api/runtime/classifyTransportFailure";
+import {
+  isSessionLapse,
+  isTransientTransportFailure,
+} from "../api/runtime/classifyTransportFailure";
 import { DatasetTaskError, datasetTaskLifecycle, DatasetTaskPollingError } from "./mutations";
 
 const pollIntervalMs = 500;
@@ -40,11 +43,21 @@ export const awaitDatasetTask = async (
   action: DatasetTaskAction,
 ): Promise<void> => {
   for (let attempt = 0; attempt < pollLimit; attempt += 1) {
-    const task = await queryClient.fetchQuery({
-      ...getGetTaskQueryOptions(taskId),
-      retry: retryTaskRead,
-      staleTime: 0,
-    });
+    const task = await queryClient
+      .fetchQuery({ ...getGetTaskQueryOptions(taskId), retry: retryTaskRead, staleTime: 0 })
+      .catch((error: unknown) => {
+        // The task was accepted, so a lapsed session while following it says nothing about whether
+        // it finished: it is still in progress as far as anyone here knows, and is waited on again
+        // rather than sent a second time once the caller has signed in.
+        if (isSessionLapse(error)) {
+          throw new DatasetTaskPollingError(
+            `${action} was accepted, but your session has expired, so whether it finished could not be confirmed. Sign in again to check.`,
+            taskId,
+            { cause: error },
+          );
+        }
+        throw error;
+      });
     const lifecycle = datasetTaskLifecycle(task);
     if (lifecycle.status === "succeeded") {
       return;

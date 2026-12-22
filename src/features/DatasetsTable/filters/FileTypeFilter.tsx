@@ -1,6 +1,8 @@
 import { type TypeSummary } from "@/api/data-manager";
 import { useGetFileTypes } from "@/api/data-manager/type";
 
+import { isSessionLapse } from "../../../api/runtime/classifyTransportFailure";
+import { ReadFailureAlert } from "../../../components/auth/SessionLapse";
 import { readFailureText } from "../../../hooks/enqueuedFailure";
 import { AutocompleteFilter } from "./AutocompleteFilter";
 
@@ -22,6 +24,11 @@ export const FileTypeFilter = ({ fileType, setFileType }: FileTypeFilterProps) =
   const { data, error, isError, isLoading } = useGetFileTypes();
 
   const fileTypes = data?.types ?? [];
+
+  // A lapsed session is said where the filter is, with the sign-in that recovers it.
+  if (isSessionLapse(error)) {
+    return <ReadFailureAlert error={error} />;
+  }
 
   return (
     <AutocompleteFilter

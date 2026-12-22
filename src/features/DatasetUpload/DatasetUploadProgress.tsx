@@ -1,5 +1,6 @@
 import { Alert, Button, LinearProgress, Typography } from "@mui/material";
 
+import { SessionLapsedAlert } from "../../components/auth/SessionLapse";
 import { RetryIcon } from "../../components/icons";
 import {
   datasetUploadIsRetryable,
@@ -56,7 +57,11 @@ export const DatasetUploadProgress = ({
           {name} uploaded and processed.
         </Typography>
       )}
-      {datasetUploadIsRetryable(record) && "reason" in record ? (
+      {/* While the session has lapsed a retry can only be refused again, so sign-in stands in its
+          place. */}
+      {"sessionLapsed" in record && record.sessionLapsed ? (
+        <SessionLapsedAlert sx={{ mt: 1 }}>{record.reason}</SessionLapsedAlert>
+      ) : datasetUploadIsRetryable(record) && "reason" in record ? (
         <Alert
           action={
             <Button

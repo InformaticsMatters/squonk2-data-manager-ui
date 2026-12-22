@@ -1,8 +1,6 @@
+import { carrySessionLapse, type SessionLapseMark } from "../api/runtime/classifyTransportFailure";
 import { isProjectId, isTaskId, type ProjectId, type TaskId } from "../routing/identifiers";
 import { type ResultTaskLifecycle } from "./taskFacts";
-
-/** A failed request whose token was refused, so signing in again is offered beside its reason. */
-type Lapsable = { sessionLapsed?: true };
 
 /** What one deletion is for: the project to remove, and the subscription that outlives it. */
 export type ProjectDeletionInput = { productId?: string; projectId: string };
@@ -23,10 +21,20 @@ export type ProjectDeletionState =
   | { kind: "completed"; productId?: string; taskId: string }
   | { kind: "delete-failed"; productId?: string; reason: string; taskId: string }
   | { kind: "delete-unconfirmed"; productId?: string; reason: string; taskId: string }
-  | { kind: "delete-unusable"; productId?: string; reason: string; taskId: string }
   | { kind: "polling"; productId?: string; taskId: string }
-  | (Lapsable & { input: ProjectDeletionInput; kind: "request-failed"; reason: string })
-  | (Lapsable & { kind: "cleanup-failed"; productId: string; reason: string; taskId: string });
+  | (SessionLapseMark & {
+      kind: "cleanup-failed";
+      productId: string;
+      reason: string;
+      taskId: string;
+    })
+  | (SessionLapseMark & {
+      kind: "delete-unusable";
+      productId?: string;
+      reason: string;
+      taskId: string;
+    })
+  | (SessionLapseMark & { input: ProjectDeletionInput; kind: "request-failed"; reason: string });
 
 export type ProjectDeletionEffect =
   | { kind: "delete-project"; projectId: string }
@@ -39,16 +47,13 @@ type ProjectDeletionEvent =
   | { kind: "progress"; lifecycle: ResultTaskLifecycle }
   | { kind: "requested"; taskId: string }
   | { kind: "retry" }
-  | (Lapsable & { kind: "cleanup-failed"; reason: string })
-  | (Lapsable & { kind: "request-failed"; reason: string });
+  | (SessionLapseMark & { kind: "cleanup-failed"; reason: string })
+  | (SessionLapseMark & { kind: "request-failed"; reason: string });
 
 export type ProjectDeletionTransition = {
   effect?: ProjectDeletionEffect;
   state: ProjectDeletionState;
 };
-
-/** Carries a lapsed session from the event that met it to the state it leaves, and nothing else. */
-const lapsed = ({ sessionLapsed }: Lapsable): Lapsable => (sessionLapsed ? { sessionLapsed } : {});
 
 export const initialProjectDeletionState: ProjectDeletionState = { kind: "collecting" };
 
@@ -95,7 +100,15 @@ const settle = (
         state: { kind: "delete-unconfirmed", reason: lifecycle.reason, taskId, ...carried },
       };
     case "unknown":
-      return { state: { kind: "delete-unusable", reason: lifecycle.reason, taskId, ...carried } };
+      return {
+        state: {
+          kind: "delete-unusable",
+          reason: lifecycle.reason,
+          taskId,
+          ...carried,
+          ...carrySessionLapse(lifecycle),
+        },
+      };
     // A task still running and one whose read has not answered yet both describe a deletion that
     // has not settled, which is exactly what the workflow is already waiting for.
     case "pending":
@@ -126,7 +139,12 @@ export const transitionProjectDeletion = (
   }
   if (event.kind === "request-failed" && state.kind === "requesting") {
     return {
-      state: { input: state.input, kind: "request-failed", reason: event.reason, ...lapsed(event) },
+      state: {
+        input: state.input,
+        kind: "request-failed",
+        reason: event.reason,
+        ...carrySessionLapse(event),
+      },
     };
   }
   if (event.kind === "progress" && watchesDeletion(state)) {
@@ -142,7 +160,7 @@ export const transitionProjectDeletion = (
         productId: state.productId,
         reason: event.reason,
         taskId: state.taskId,
-        ...lapsed(event),
+        ...carrySessionLapse(event),
       },
     };
   }

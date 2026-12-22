@@ -26,7 +26,7 @@ jobs:
       new_release_version: ${{ steps.semantic.outputs.new_release_version }}
       release_sha: ${{ steps.release-sha.outputs.sha }}
     steps:
-      - uses: actions/create-github-app-token@v3.4.0
+      - uses: actions/create-github-app-token@v3.5.0
         id: app-token
         with:
           # Takes the numeric App ID: GitHub accepts it in place of the Client ID.
@@ -84,7 +84,7 @@ jobs:
     runs-on: ubuntu-latest
     environment: semantic-release
     steps:
-      - uses: actions/create-github-app-token@v3.4.0
+      - uses: actions/create-github-app-token@v3.5.0
         id: app-token
         with:
           # Takes the numeric App ID: GitHub accepts it in place of the Client ID.

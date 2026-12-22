@@ -3,6 +3,8 @@ import { useState } from "react";
 import { Alert, Box, Button, FormControlLabel, Stack, Switch, Typography } from "@mui/material";
 import { useRouter } from "next/router";
 
+import { sessionLapseOf } from "../api/runtime/classifyTransportFailure";
+import { SessionLapsedAlert, SignInAgain } from "../components/auth/SessionLapse";
 import { DeleteIcon } from "../components/icons";
 import { RoleIcon, type RoleLabel } from "../components/kindIcons";
 import { ManageUsers } from "../components/ManageUsers";
@@ -25,7 +27,12 @@ import { projectLinks } from "./routes";
 import { useProjectCommands } from "./useProjectCommands";
 import { useProjectDeletionCommands } from "./useProjectDeletionCommands";
 
-type Feedback = { message: string; severity: "error" | "info" | "success" | "warning" };
+type Feedback = {
+  message: string;
+  /** The session lapsed, so signing in again is offered beside the message. */
+  sessionLapsed?: boolean;
+  severity: "error" | "info" | "success" | "warning";
+};
 
 /**
  * What one project mutation is doing and what its last attempt answered. Every answer is presented
@@ -58,7 +65,9 @@ const useProjectMutation = () => {
       const failure = classifyProjectCommandFailure(error, action, `project ${projectId}`);
       setFeedback({
         message: failure.message,
-        severity: failure.kind === "rejected" ? "warning" : "error",
+        sessionLapsed: failure.kind === "session-lapsed",
+        severity:
+          failure.kind === "rejected" || failure.kind === "session-lapsed" ? "warning" : "error",
       });
     }
     setIsPending(false);
@@ -69,7 +78,11 @@ const useProjectMutation = () => {
 
 const MutationFeedback = ({ feedback }: { feedback: Feedback | undefined }) =>
   feedback ? (
-    <Alert severity={feedback.severity} sx={{ mt: 1 }}>
+    <Alert
+      action={feedback.sessionLapsed ? <SignInAgain /> : undefined}
+      severity={feedback.severity}
+      sx={{ mt: 1 }}
+    >
       {feedback.message}
     </Alert>
   ) : null;
@@ -235,6 +248,7 @@ export const ProjectDeletionControl = ({
         transitionProjectDeletion(requesting.state, {
           kind: "request-failed",
           reason: projectDeletionFailureReason(error, "project"),
+          ...sessionLapseOf(error),
         }).state,
       );
       // Rethrowing keeps the confirmation open, so the same deliberate step is the retry.
@@ -304,7 +318,11 @@ export const ProjectDeletionControl = ({
         </Typography>
       ) : null}
       {lifecycle.kind === "request-failed" ? (
-        <Alert severity="error">{lifecycle.reason}</Alert>
+        lifecycle.sessionLapsed ? (
+          <SessionLapsedAlert>{lifecycle.reason}</SessionLapsedAlert>
+        ) : (
+          <Alert severity="error">{lifecycle.reason}</Alert>
+        )
       ) : null}
     </Stack>
   );

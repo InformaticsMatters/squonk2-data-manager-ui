@@ -444,3 +444,73 @@ test("removed Administration URLs are ordinary not-found", async ({ page }, test
     await expect(page.getByText(/404|not be found/u).first()).toBeVisible();
   }
 });
+
+const sessionLapse = (subject: string, on: "all" | "reads" | "writes", path?: string) =>
+  `${acceptanceUrls.control}/scenario/${subject}/session-lapse?on=${on}${path ? `&path=${encodeURIComponent(path)}` : ""}`;
+
+/** A lapsed session, wherever Administration reports one: said as one, with the sign-in beside it. */
+const expectLapsedSession = async (page: Page, text: string) => {
+  const lapsed = page.getByRole("alert").filter({ hasText: text }).first();
+  await expect(lapsed).toBeVisible();
+  await expect(lapsed.getByRole("button", { name: "Login" })).toBeVisible();
+  await expect(
+    page.getByText(/do not have access|no longer have permission|required scopes/u),
+  ).toHaveCount(0);
+};
+
+test("a lapsed session during an Administration command offers sign-in", async ({
+  page,
+  request,
+}, testInfo) => {
+  const subject = subjectFor(testInfo);
+  await login(page, "administration", testInfo);
+  await expect(railUnits(page).filter({ hasText: "Acceptance Unit" })).toBeVisible();
+  await request.post(sessionLapse(subject, "writes"));
+
+  await page.getByRole("button", { name: "Create unit" }).click();
+  await page.getByLabel("Unit name").fill("Lapsed Unit");
+  await page.getByRole("button", { name: "Create" }).click();
+
+  const lapsed = page
+    .locator("[data-sonner-toast]")
+    .filter({ hasText: "Your session has expired, so this was not done." });
+  await expect(lapsed).toBeVisible();
+  await expect(lapsed.getByText("Login", { exact: true })).toBeVisible();
+  await expect(page.getByText(/did not allow|required scopes/u)).toHaveCount(0);
+  await expect(page).toHaveURL(`${acceptanceUrls.app}administration`);
+});
+
+test("a lapsed session on the unit list offers sign-in in the rail", async ({
+  page,
+  request,
+}, testInfo) => {
+  const subject = subjectFor(testInfo);
+  await request.post(
+    sessionLapse(subject, "reads", `/organisation/${fixtureIds.organisation}/unit`),
+  );
+  await login(page, "administration", testInfo);
+
+  await expectLapsedSession(
+    page,
+    "Your session has expired, so the units of this organisation could not be listed.",
+  );
+});
+
+test("a lapsed session on a report's first read offers sign-in where the report is", async ({
+  page,
+  request,
+}, testInfo) => {
+  const subject = subjectFor(testInfo);
+  await request.post(sessionLapse(subject, "reads", "/inventory"));
+  await login(page, "administration/usage", testInfo);
+
+  await expect(page.getByRole("heading", { level: 2, name: "Usage & Inventory" })).toBeVisible();
+  await expectLapsedSession(page, "this Administration data");
+  await expect(page.getByRole("button", { name: "Retry" })).toHaveCount(0);
+
+  await request.post(sessionLapse(subject, "reads", "/charges"));
+  await page.goto("administration/charges");
+  await expectLapsedSession(page, "this Administration data");
+  await expect(page.getByRole("button", { name: "Retry" })).toHaveCount(0);
+  await expect(railUnits(page).filter({ hasText: "Acceptance Unit" })).toBeVisible();
+});

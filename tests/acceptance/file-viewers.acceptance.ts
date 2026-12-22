@@ -271,3 +271,26 @@ test("content that could not be delivered stays retryable at the same file", asy
   await expect(page.getByText("acceptance notes.txt", { exact: true })).toBeVisible();
   await expect(page).toHaveURL(`${acceptanceUrls.app}${notesView}`);
 });
+
+test("a lapsed session on a file's content offers sign-in rather than a refusal", async ({
+  page,
+  request,
+}, testInfo) => {
+  const subject = subjectFor(testInfo);
+  await login(page, notesView, testInfo);
+  await expect(page.getByText("acceptance notes.txt", { exact: true })).toBeVisible();
+
+  await request.post(
+    `${acceptanceUrls.control}/scenario/${subject}/session-lapse?on=reads&path=${encodeURIComponent(`/project/${fixtureIds.project}/file`)}`,
+  );
+  await page.goto(notesView);
+
+  const lapsed = page
+    .getByRole("alert")
+    .filter({ hasText: "Your session has expired, so this file could not be loaded." });
+  await expect(lapsed).toBeVisible();
+  await expect(lapsed.getByRole("button", { name: "Login" })).toBeVisible();
+  await expect(page.getByText(/required scopes|not found/u)).toHaveCount(0);
+  await expect(page.getByText("Acceptance Project", { exact: true })).toBeVisible();
+  await expect(page).toHaveURL(`${acceptanceUrls.app}${notesView}`);
+});

@@ -12,7 +12,7 @@ export type LaunchAttempt =
   | { kind: "accepted" }
   | { kind: "idle" }
   | { kind: "pending" }
-  | { kind: "recoverable"; reason: string }
+  | { kind: "recoverable"; reason: string; sessionLapsed?: true }
   | { kind: "rejected"; reason: string };
 
 /** What can happen to one launch: it is sent, and the Data Manager answers it one way or another. */
@@ -26,6 +26,9 @@ const acceptedMessage = "This launch was accepted. Opening the execution it crea
 
 const rejectedReason =
   "The Data Manager did not allow this to be run in this project. Nothing was launched, and the displayed project and its catalogue have not changed.";
+
+const lapsedReason =
+  "Your session has expired, so nothing was launched. Sign in again, then launch it again. The displayed project and its catalogue have not changed.";
 
 const recoverableReason =
   "This launch could not be completed, so nothing was launched. The definition and everything entered have been kept, so it can be sent again.";
@@ -48,12 +51,13 @@ export const classifyLaunchFailure = (
   error: unknown,
 ): Extract<LaunchAttempt, { kind: "recoverable" | "rejected" }> => {
   switch (classifyTransportFailure(error).kind) {
-    // A token the service will not accept is the caller's session rather than this launch; it
-    // reads as the refusal it always read as until that is answered as its own thing.
     case "forbidden":
     case "not-found":
-    case "token-refused":
       return { kind: "rejected", reason: rejectedReason };
+    // A token the service will not accept is the caller's session rather than this launch, so the
+    // launch withholds nothing: it may be sent again once the caller has signed in.
+    case "token-refused":
+      return { kind: "recoverable", reason: lapsedReason, sessionLapsed: true };
     case "network":
     case "rate-limited":
     case "server":
@@ -100,7 +104,12 @@ export const launchIsSendable = (attempt: LaunchAttempt): boolean =>
   transitionLaunch(attempt, { kind: "send" }) !== attempt;
 
 /** The whole sentence a launch is presented with, so no screen writes one of its own. */
-export type LaunchStatement = { message: string; severity: "error" | "success" | "warning" };
+export type LaunchStatement = {
+  message: string;
+  /** The session lapsed, so signing in again is offered beside the message. */
+  sessionLapsed?: true;
+  severity: "error" | "success" | "warning";
+};
 
 /**
  * Where one launch stands, in the caller's own words. Every answered state says something, because
@@ -116,7 +125,9 @@ export const launchStatement = (attempt: LaunchAttempt): LaunchStatement | undef
     case "pending":
       return undefined;
     case "recoverable":
-      return { message: attempt.reason, severity: "error" };
+      return attempt.sessionLapsed
+        ? { message: attempt.reason, sessionLapsed: true, severity: "warning" }
+        : { message: attempt.reason, severity: "error" };
     case "rejected":
       return { message: attempt.reason, severity: "warning" };
   }

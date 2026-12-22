@@ -111,8 +111,6 @@ export type ScenarioState = {
   datasetContentFailure?: 403 | 429 | 503;
   datasetFailure?: 429 | 503;
   datasetMutationFailure?: 403 | 503;
-  /** Which of the two answers a `403` dataset command is sending, where they differ. */
-  datasetMutationFailureReason?: "token-refused";
   /** A refused or failing directory listing, so a cleared listing and a stale one are told apart. */
   filesFailure?: 403 | 503;
   /** A refused or failing file change, so a rejection and a transport failure are told apart. */
@@ -238,8 +236,12 @@ export type ScenarioState = {
   /** How long the Data Manager holds a launch, so a launch in flight can be observed. */
   launchDelay?: number;
   addressedReadFailure?: 403 | 503;
-  /** Which of the two answers a `403` addressed read is sending, where they differ. */
-  addressedReadFailureReason?: "token-refused";
+  /**
+   * Which requests both services refuse the token of, as they do once a session has lapsed: every
+   * one, or only its reads or its writes, so a page can be loaded before what it does next is
+   * refused.
+   */
+  sessionLapse?: { on: SessionLapse; path?: string };
   semanticsFailure?: 503;
   taskFailure?: 503;
   unitsReadFailure?: 503;
@@ -264,6 +266,23 @@ export type ScenarioState = {
 };
 
 const scenarios = new Map<string, ScenarioState>();
+
+/** Which requests a lapsed session refuses the token of. */
+export type SessionLapse = "all" | "reads" | "writes";
+
+export const sessionLapses: readonly SessionLapse[] = ["all", "reads", "writes"];
+
+/**
+ * Whether a lapsed session refuses this request, as both services answer it. A path narrows it to
+ * the requests beneath it, so one read can be refused while the page around it keeps answering.
+ */
+export const refusesToken = (state: ScenarioState, method: string | undefined, path: string) => {
+  const lapse = state.sessionLapse;
+  if (!lapse || (lapse.path !== undefined && !path.startsWith(lapse.path))) {
+    return false;
+  }
+  return lapse.on === "all" || (lapse.on === "reads") === (method === "GET");
+};
 
 export const resetScenario = (subject: string, profile: ScenarioProfile = "default") => {
   const state: ScenarioState = {

@@ -300,6 +300,17 @@ test.describe("what one product read establishes about a project", () => {
     ).toEqual({ kind: "unavailable" });
   });
 
+  test("a refused token leaves the ancestry unread for want of a session, not unavailable", () => {
+    const tokenRefusal = {
+      data: { detail: "Provided token does not have the required scopes. Provided: []" },
+      headers: new Headers(),
+      status: 403,
+    };
+    expect(readProjectAncestry(project(), { data: undefined, error: tokenRefusal })).toEqual({
+      kind: "session-lapsed",
+    });
+  });
+
   test("a product read that merely failed stays worth retrying", () => {
     for (const status of [429, 503]) {
       expect(

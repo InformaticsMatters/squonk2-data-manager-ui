@@ -43,6 +43,24 @@ test.describe("Project deletion request", () => {
     });
   });
 
+  test("a lapsed session is carried with the failure it caused, so sign-in is offered beside it", () => {
+    const reason = "Your session has expired, so this project was not deleted.";
+    expect(
+      transitionProjectDeletion(
+        { input, kind: "requesting" },
+        { kind: "request-failed", reason, sessionLapsed: true },
+      ),
+    ).toEqual({ state: { input, kind: "request-failed", reason, sessionLapsed: true } });
+    expect(
+      transitionProjectDeletion(
+        { kind: "cleaning-up", productId, taskId },
+        { kind: "cleanup-failed", reason, sessionLapsed: true },
+      ),
+    ).toEqual({
+      state: { kind: "cleanup-failed", productId, reason, sessionLapsed: true, taskId },
+    });
+  });
+
   test("retains the request for a deliberate retry when the server refuses it", () => {
     const failed = transitionProjectDeletion(
       { input, kind: "requesting" },
@@ -228,6 +246,15 @@ test("deletion failure reasons name the service the workflow was addressing", ()
   });
   expect(projectDeletionFailureReason(axiosFailure(403), "project")).toContain(
     "did not allow this project to be deleted",
+  );
+  const tokenRefusal = axiosFailure(403, undefined, {
+    detail: "Provided token does not have the required scopes. Provided: []",
+  });
+  expect(projectDeletionFailureReason(tokenRefusal, "project")).toBe(
+    "Your session has expired, so this project was not deleted. Sign in again, then retry.",
+  );
+  expect(projectDeletionFailureReason(tokenRefusal, "subscription")).toBe(
+    "Your session has expired, so this subscription was not deleted. Sign in again, then retry.",
   );
   expect(projectDeletionFailureReason(axiosFailure(429), "subscription")).toContain(
     "subscription service is busy",

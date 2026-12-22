@@ -1,6 +1,7 @@
 import { Alert } from "@mui/material";
 
 import { type LaunchAttempt, launchStatement } from "../../projects/runLaunch";
+import { SignInAgain } from "../auth/SessionLapse";
 
 /**
  * Where the launch beside it stands. Every answer is presented inside the definition that was
@@ -11,7 +12,11 @@ export const LaunchFeedback = ({ attempt }: { attempt: LaunchAttempt }) => {
   const statement = launchStatement(attempt);
 
   return statement ? (
-    <Alert severity={statement.severity} sx={{ mt: 1 }}>
+    <Alert
+      action={statement.sessionLapsed ? <SignInAgain /> : undefined}
+      severity={statement.severity}
+      sx={{ mt: 1 }}
+    >
       {statement.message}
     </Alert>
   ) : null;

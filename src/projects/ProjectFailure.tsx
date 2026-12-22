@@ -8,7 +8,7 @@ import { getGetProjectQueryKey } from "@/api/data-manager/project";
 import { Alert, Button, Container } from "@mui/material";
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 
-import { AuthButton } from "../components/auth/AuthButton";
+import { SignInAgain } from "../components/auth/SessionLapse";
 import { RetryIcon } from "../components/icons";
 import { resolveProjectWorkspaceFailure } from "./failures";
 import { requireLinkedProject, resolveProjectAncestry } from "./projectAncestry";
@@ -89,7 +89,7 @@ export const ProjectFailure = ({
   // nothing the caller does can change offers neither rather than a control that cannot work.
   const remedy = {
     none: undefined,
-    reauthenticate: <AuthButton color="inherit" mode="login" size="small" />,
+    reauthenticate: <SignInAgain />,
     retry: (
       <Button color="inherit" size="small" startIcon={<RetryIcon />} onClick={handleRetry}>
         Retry

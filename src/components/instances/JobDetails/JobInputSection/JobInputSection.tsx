@@ -1,8 +1,6 @@
 import { type InstanceGetResponse, type InstanceSummary } from "@/api/data-manager";
 
-import { Alert } from "@mui/material";
-
-import { getErrorMessage } from "../../../../utils/next/orvalError";
+import { ReadFailureAlert } from "../../../auth/SessionLapse";
 import { CenterLoader } from "../../../CenterLoader";
 import { RunInputList } from "../RunInputList";
 import { useGetJobInputs } from "./useGetJobInputs";
@@ -25,7 +23,7 @@ export const JobInputSection = ({ instance }: JobInputSectionProps) => {
   }
 
   if (isError) {
-    return <Alert severity="error">{getErrorMessage(error)}</Alert>;
+    return <ReadFailureAlert error={error} />;
   }
 
   return <RunInputList inputs={inputs} noun="job" projectId={instance.project_id} />;

@@ -8,12 +8,15 @@ import {
 
 import { useQueryClient } from "@tanstack/react-query";
 
+import { sessionLapseOf } from "../api/runtime/classifyTransportFailure";
 import { useCreatePersonalUnitCommand } from "../hooks/usePersonalUnitCommands";
 import { personalUnitCreationFailureReason } from "./failures";
 
 /** What a personal-unit attempt is doing right now. Its outcome is the unit itself, never a state. */
 export type PersonalUnitCreationState =
-  { kind: "creating" } | { kind: "failed"; reason: string } | { kind: "idle" };
+  | { kind: "creating" }
+  | { kind: "failed"; reason: string; sessionLapsed?: true }
+  | { kind: "idle" };
 
 /**
  * How one attempt ended, for a caller that reports it somewhere the control itself is not. `settled`
@@ -23,7 +26,8 @@ export type PersonalUnitCreationState =
  * undefined rather than inventing a name where the read has not answered.
  */
 export type PersonalUnitCreationOutcome =
-  { kind: "failed"; reason: string } | { kind: "settled"; unit: UnitAllDetail | undefined };
+  | { kind: "failed"; reason: string; sessionLapsed?: true }
+  | { kind: "settled"; unit: UnitAllDetail | undefined };
 
 /**
  * Creating the caller's own personal unit, through the one command that sends `PUT /personal-unit`.
@@ -67,8 +71,9 @@ export const usePersonalUnitCreation = () => {
         return { kind: "settled", unit: observed };
       }
       const reason = personalUnitCreationFailureReason(error);
-      setState({ kind: "failed", reason });
-      return { kind: "failed", reason };
+      const failed = { kind: "failed", reason, ...sessionLapseOf(error) } as const;
+      setState(failed);
+      return failed;
     }
   };
 

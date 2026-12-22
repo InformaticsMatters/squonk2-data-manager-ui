@@ -3,7 +3,7 @@ import { useGetUsers } from "@/api/data-manager/user";
 
 import { Typography } from "@mui/material";
 
-import { getErrorMessage } from "../../../utils/next/orvalError";
+import { readFailureText } from "../../../hooks/enqueuedFailure";
 import { AutocompleteFilter } from "./AutocompleteFilter";
 
 export interface UserFilterProps {
@@ -35,12 +35,12 @@ export const UserFilter = ({ user, setUser, id, label }: UserFilterProps) => {
   const users = data?.users ?? [];
 
   if (isError) {
-    return <Typography color="error">{getErrorMessage(error)}</Typography>;
+    return <Typography color="error">{readFailureText(error)}</Typography>;
   }
 
   return (
     <AutocompleteFilter
-      error={getErrorMessage(error)}
+      error={readFailureText(error)}
       getOptionLabel={(value: UserSummary) => value.username}
       id={id}
       isError={isError}

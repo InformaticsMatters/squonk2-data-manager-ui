@@ -12,7 +12,7 @@ import {
 import { Alert, Button } from "@mui/material";
 import { useRouter } from "next/router";
 
-import { AuthButton } from "../components/auth/AuthButton";
+import { SignInAgain } from "../components/auth/SessionLapse";
 import { CenterLoader } from "../components/CenterLoader";
 import { RetryIcon } from "../components/icons";
 import { ResultInstanceDetail } from "../components/instances/ResultInstanceDetail";
@@ -82,7 +82,7 @@ const ResultNotFound = () => (
  * the control offered is the one that can recover it: the session lapsed, not the access.
  */
 const LapsedSessionResult = () => (
-  <Alert action={<AuthButton color="inherit" mode="login" size="small" />} severity="warning">
+  <Alert action={<SignInAgain />} severity="warning">
     Your session has expired, so this result could not be refreshed. Sign in again to work with it.
   </Alert>
 );

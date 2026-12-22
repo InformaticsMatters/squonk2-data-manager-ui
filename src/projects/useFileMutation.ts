@@ -35,7 +35,13 @@ export const useFileMutation = () => {
       // Every failure is classified into the one sentence the caller shows, so a rejected command
       // is never also answered by the shared error presentation somewhere else on the page.
       const failure = classifyProjectCommandFailure(error, action, subject);
-      failure.kind === "rejected" ? answer.warning(failure.message) : answer.error(failure.message);
+      const say = {
+        rejected: answer.warning,
+        retryable: answer.error,
+        "session-lapsed": answer.sessionLapsed,
+        unknown: answer.error,
+      }[failure.kind];
+      say(failure.message);
     }
     setIsPending(false);
   };

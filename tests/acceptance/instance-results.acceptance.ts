@@ -751,3 +751,21 @@ test("an instance read that merely failed is retried without leaving the project
   await expect(page.getByRole("button", { name: "Retry" })).toHaveCount(0);
   await expect(page).toHaveURL(`${acceptanceUrls.app}${jobDetail}`);
 });
+
+test("a lapsed session on the instance's job offers sign-in where its inputs would be", async ({
+  page,
+  request,
+}, testInfo) => {
+  const subject = subjectFor(testInfo);
+  await request.post(`${scenario(subject)}/session-lapse?on=reads&path=%2Fjob%2F`);
+  await login(page, jobDetail, testInfo);
+
+  await expect(page.getByRole("link", { name: "Acceptance Instance" })).toBeVisible();
+  const lapsed = page
+    .getByRole("alert")
+    .filter({ hasText: "Your session has expired, so this could not be loaded." })
+    .first();
+  await expect(lapsed).toBeVisible();
+  await expect(lapsed.getByRole("button", { name: "Login" })).toBeVisible();
+  await expect(page.getByText(/required scopes|do not have access/u)).toHaveCount(0);
+});

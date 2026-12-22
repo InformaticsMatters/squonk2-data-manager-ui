@@ -1,11 +1,11 @@
 import { type RunningWorkflowGetResponse } from "@/api/data-manager";
 import { useGetWorkflow } from "@/api/data-manager/workflow";
 
-import { Alert, Grid } from "@mui/material";
+import { Grid } from "@mui/material";
 
 import { readRunDefinitionVariables, suppliedRunInputs } from "../../projects/runLaunchForm";
 import { resultWorkflowOutputs } from "../../projects/workflowFacts";
-import { getErrorMessage } from "../../utils/next/orvalError";
+import { ReadFailureAlert } from "../auth/SessionLapse";
 import { CenterLoader } from "../CenterLoader";
 import { RunInputList } from "../instances/JobDetails/RunInputList";
 import { RunOutputList } from "../instances/JobDetails/RunOutputList";
@@ -37,7 +37,7 @@ export const WorkflowInputsAndOutputs = ({
   const unread = isLoading ? (
     <CenterLoader />
   ) : isError ? (
-    <Alert severity="error">{getErrorMessage(error)}</Alert>
+    <ReadFailureAlert error={error} />
   ) : undefined;
 
   return (

@@ -307,9 +307,7 @@ test("a lapsed session during a dataset mutation offers sign-in rather than clai
   await login(page, path, testInfo);
   await expect(page.getByLabel("Select a version")).toHaveText("v1");
 
-  await request.post(
-    `${acceptanceUrls.control}/scenario/${subject}/dataset-mutation-failure?status=403&reason=token-refused`,
-  );
+  await request.post(`${acceptanceUrls.control}/scenario/${subject}/session-lapse?on=writes`);
   await page.getByRole("button", { name: "Add a new label" }).click();
   await page.getByLabel("Name").fill("assay");
   await page.getByLabel("Value").fill("validated");
@@ -818,4 +816,84 @@ test("opening a dataset shows one skeleton, then the full details", async ({
   expect(diagnostics.requests.map(({ path }) => path)).toContain(
     `/dataset/${fixtureIds.dataset}/versions`,
   );
+});
+
+const sessionLapse = (subject: string, on: "all" | "reads" | "writes", path?: string) =>
+  `${acceptanceUrls.control}/scenario/${subject}/session-lapse?on=${on}${path ? `&path=${encodeURIComponent(path)}` : ""}`;
+
+/** A lapsed session, wherever Datasets reports one: said as one, with the sign-in beside it. */
+const expectLapsedSession = async (page: Page, text: string) => {
+  const lapsed = page.getByRole("alert").filter({ hasText: text }).first();
+  await expect(lapsed).toBeVisible();
+  await expect(lapsed.getByRole("button", { name: "Login" })).toBeVisible();
+  await expect(
+    page.getByText(/no longer have permission|not allowed|required scopes/u),
+  ).toHaveCount(0);
+};
+
+test("a lapsed session on the dataset list and on one dataset offers sign-in, not a retry", async ({
+  page,
+  request,
+}, testInfo) => {
+  const subject = subjectFor(testInfo);
+  await request.post(sessionLapse(subject, "reads", "/dataset"));
+  await login(page, "datasets?search=acceptance", testInfo);
+
+  await expectLapsedSession(page, "Your session has expired, so dataset data could not be loaded.");
+  await expect(page.getByRole("button", { name: "Retry" })).toHaveCount(0);
+  await expect(page).toHaveURL(`${acceptanceUrls.app}datasets?search=acceptance`);
+
+  await page.goto(`datasets/${fixtureIds.dataset}/versions/1`);
+  await expectLapsedSession(page, "Your session has expired, so dataset data could not be loaded.");
+  await expect(page).toHaveURL(`${acceptanceUrls.app}datasets/${fixtureIds.dataset}/versions/1`);
+});
+
+test("a lapsed session on the file types says so where the filter is", async ({
+  page,
+  request,
+}, testInfo) => {
+  const subject = subjectFor(testInfo);
+  await request.post(sessionLapse(subject, "reads", "/type"));
+  await login(page, "datasets", testInfo);
+
+  await expect(
+    page.getByText("Your session has expired, so this could not be loaded.").first(),
+  ).toBeVisible();
+  await expect(page.getByText(/required scopes/u)).toHaveCount(0);
+});
+
+test("a lapsed session on a dataset's schema offers sign-in inside the schema dialog", async ({
+  page,
+  request,
+}, testInfo) => {
+  const subject = subjectFor(testInfo);
+  await request.post(sessionLapse(subject, "reads", `/dataset/${fixtureIds.dataset}/schema`));
+  await login(page, `datasets/${fixtureIds.dataset}/versions/1`, testInfo);
+  await expect(page.getByLabel("Select a version")).toHaveText("v1");
+
+  await page.getByText("View and Edit the Dataset Schema", { exact: true }).click();
+  const schema = page.getByRole("dialog", { name: "Edit Schema" });
+  await expect(schema).toBeVisible();
+  const lapsed = schema
+    .getByRole("alert")
+    .filter({ hasText: "Your session has expired, so this could not be loaded." });
+  await expect(lapsed).toBeVisible();
+  await expect(lapsed.getByRole("button", { name: "Login" })).toBeVisible();
+  await expect(schema.getByText(/required scopes/u)).toHaveCount(0);
+});
+
+test("a lapsed session on a version's content offers sign-in rather than an error page", async ({
+  page,
+  request,
+}, testInfo) => {
+  const subject = subjectFor(testInfo);
+  const viewerPath = `datasets/${fixtureIds.dataset}/versions/1/view`;
+  await login(page, viewerPath, testInfo);
+  await expect(page.getByText("acceptance dataset version 1", { exact: true })).toBeVisible();
+
+  await request.post(sessionLapse(subject, "reads", `/dataset/${fixtureIds.dataset}/1`));
+  await page.reload();
+  await expectLapsedSession(page, "Your session has expired, so this version could not be loaded.");
+  await expect(page.getByText("acceptance dataset version 1", { exact: true })).toHaveCount(0);
+  await expect(page).toHaveURL(`${acceptanceUrls.app}${viewerPath}`);
 });

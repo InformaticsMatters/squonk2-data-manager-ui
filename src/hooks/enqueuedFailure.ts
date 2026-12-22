@@ -1,9 +1,6 @@
 import { isAxiosError } from "axios";
 
-import {
-  classifyTransportFailure,
-  isFetchRuntimeFailure,
-} from "../api/runtime/classifyTransportFailure";
+import { isFetchRuntimeFailure, isSessionLapse } from "../api/runtime/classifyTransportFailure";
 import { getErrorMessage, noErrorInformation } from "../utils/next/orvalError";
 
 /**
@@ -25,8 +22,19 @@ export type EnqueuedFailure = {
  * fact about the caller's session rather than about anything addressed, so it reads the same
  * everywhere, and never as a permission the caller lost (`CONTEXT.md`, **Refusal**).
  */
-const sessionLapsedCommandMessage =
+export const sessionLapsedCommandMessage =
   "Your session has expired, so this was not done. Sign in again and retry it; nothing has changed.";
+
+/** The same, for a read that has no sentence of its own. */
+export const sessionLapsedReadMessage =
+  "Your session has expired, so this could not be loaded. Sign in again to see it; nothing has changed.";
+
+/**
+ * What a failed read with no sentence of its own says: the service's account of it, or a lapsed
+ * session as one rather than the list of scopes the service answers a refused token with.
+ */
+export const readFailureText = (error: unknown) =>
+  isSessionLapse(error) ? sessionLapsedReadMessage : getErrorMessage(error);
 
 /** What is said about a value nothing here can read a reason from. */
 const unknownFailureMessage = "An unknown error occurred. This has been reported.";
@@ -52,7 +60,7 @@ const statedBy = (failure: unknown): string => getErrorMessage(failure) ?? noErr
  */
 export const failureToEnqueue = (error: unknown): EnqueuedFailure => {
   // Its own words are a list of scopes written for whoever holds the client registration.
-  if (classifyTransportFailure(error).kind === "token-refused") {
+  if (isSessionLapse(error)) {
     return { message: sessionLapsedCommandMessage, report: false, sessionLapsed: true };
   }
   if (isAxiosError(error)) {

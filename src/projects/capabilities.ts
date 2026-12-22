@@ -187,7 +187,7 @@ const evaluateSpendingAction =
         ? {
             status: "disabled",
             reason:
-              facts.ancestry?.kind === "unreadable"
+              facts.ancestry?.kind === "unreadable" || facts.ancestry?.kind === "session-lapsed"
                 ? missingReasons.failed
                 : missingReasons.refused,
           }

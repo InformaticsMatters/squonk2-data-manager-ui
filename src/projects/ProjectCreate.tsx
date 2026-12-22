@@ -24,8 +24,10 @@ import Link from "next/link";
 import { useRouter } from "next/router";
 
 import { administrationLinks } from "../administration/routes";
+import { sessionLapseOf } from "../api/runtime/classifyTransportFailure";
 import { capabilityReason } from "../application/capability";
 import { useFamilyRoute } from "../application/FamilyRouteResolution";
+import { SessionLapsedAlert, SignInAgain } from "../components/auth/SessionLapse";
 import { AddIcon, BackIcon, RetryIcon } from "../components/icons";
 import { useIsEvaluator } from "../hooks/useIsAuthorized";
 import { isProductId, isUnitId } from "../routing/identifiers";
@@ -318,7 +320,12 @@ export const ProjectCreate = () => {
         };
         storeRecovery(failedRecovery);
         setLifecycle(
-          transitionProjectCreation(state, { kind: "product-failed", reason, retryable }).state,
+          transitionProjectCreation(state, {
+            kind: "product-failed",
+            reason,
+            retryable,
+            ...sessionLapseOf(error),
+          }).state,
         );
         return;
       }
@@ -376,6 +383,7 @@ export const ProjectCreate = () => {
           transitionProjectCreation(state, {
             kind: "project-failed",
             reason: projectCreationFailureReason(error, "project"),
+            ...sessionLapseOf(error),
           }).state,
         );
         return;
@@ -397,6 +405,7 @@ export const ProjectCreate = () => {
         transitionProjectCreation(state, {
           kind: "cleanup-failed",
           reason: projectCreationFailureReason(error, "subscription"),
+          ...sessionLapseOf(error),
         }).state,
       );
       return;
@@ -549,7 +558,7 @@ export const ProjectCreate = () => {
       : undefined;
   const failure =
     lifecycle.kind === "product-failed" || lifecycle.kind === "project-failed"
-      ? lifecycle.reason
+      ? lifecycle
       : undefined;
 
   return (
@@ -573,7 +582,13 @@ export const ProjectCreate = () => {
           </Alert>
         ) : null}
         {pending ? <Alert severity="info">Project creation is in progress.</Alert> : null}
-        {failure ? <Alert severity="error">{failure}</Alert> : null}
+        {failure ? (
+          failure.sessionLapsed ? (
+            <SessionLapsedAlert>{failure.reason}</SessionLapsedAlert>
+          ) : (
+            <Alert severity="error">{failure.reason}</Alert>
+          )
+        ) : null}
         {lifecycle.kind === "product-failed" && !lifecycle.retryable ? (
           <Alert severity="warning">
             The request may have reached the Account Server, so it will not be sent again
@@ -591,7 +606,10 @@ export const ProjectCreate = () => {
           </Alert>
         ) : null}
         {lifecycle.kind === "cleanup-failed" ? (
-          <Alert severity="error">
+          <Alert
+            action={lifecycle.sessionLapsed ? <SignInAgain /> : undefined}
+            severity={lifecycle.sessionLapsed ? "warning" : "error"}
+          >
             {lifecycle.reason} <SubscriptionRecovery productId={lifecycle.productId} />
           </Alert>
         ) : null}

@@ -10,6 +10,7 @@ import {
   type ResultInstanceStage,
   type ResultTaskStage,
   type RunningWorkflowStage,
+  sessionLapses,
 } from "./state";
 
 /**
@@ -211,17 +212,25 @@ const handleControl = async (request: IncomingMessage, response: ServerResponse)
     if (![403, 503].includes(status)) {
       return json(response, 400, { error: "unsupported-addressed-read-failure", status });
     }
-    const reason = url.searchParams.get("reason") ?? undefined;
-    if (reason !== undefined && reason !== "token-refused") {
-      return json(response, 400, { error: "unsupported-addressed-read-failure-reason", reason });
-    }
     getScenario(subject).addressedReadFailure = status as 403 | 503;
-    getScenario(subject).addressedReadFailureReason = reason;
-    return json(response, 200, { addressedReadFailure: status, reason, subject });
+    return json(response, 200, { addressedReadFailure: status, subject });
   }
   if (url.pathname.endsWith("/addressed-read-failure") && request.method === "DELETE") {
     getScenario(subject).addressedReadFailure = undefined;
-    getScenario(subject).addressedReadFailureReason = undefined;
+    return json(response, 200, { subject });
+  }
+  if (url.pathname.endsWith("/session-lapse") && request.method === "POST") {
+    const on = url.searchParams.get("on") ?? "all";
+    const lapse = sessionLapses.find((candidate) => candidate === on);
+    if (!lapse) {
+      return json(response, 400, { error: "unsupported-session-lapse", on });
+    }
+    const path = url.searchParams.get("path") ?? undefined;
+    getScenario(subject).sessionLapse = { on: lapse, path };
+    return json(response, 200, { sessionLapse: { on: lapse, path }, subject });
+  }
+  if (url.pathname.endsWith("/session-lapse") && request.method === "DELETE") {
+    getScenario(subject).sessionLapse = undefined;
     return json(response, 200, { subject });
   }
   if (url.pathname.endsWith("/access-failure") && request.method === "POST") {
@@ -298,17 +307,11 @@ const handleControl = async (request: IncomingMessage, response: ServerResponse)
     if (![403, 503].includes(status)) {
       return json(response, 400, { error: "unsupported-dataset-mutation-failure", status });
     }
-    const reason = url.searchParams.get("reason") ?? undefined;
-    if (reason !== undefined && reason !== "token-refused") {
-      return json(response, 400, { error: "unsupported-dataset-mutation-failure-reason", reason });
-    }
     getScenario(subject).datasetMutationFailure = status as 403 | 503;
-    getScenario(subject).datasetMutationFailureReason = reason;
-    return json(response, 200, { datasetMutationFailure: status, reason, subject });
+    return json(response, 200, { datasetMutationFailure: status, subject });
   }
   if (url.pathname.endsWith("/dataset-mutation-failure") && request.method === "DELETE") {
     getScenario(subject).datasetMutationFailure = undefined;
-    getScenario(subject).datasetMutationFailureReason = undefined;
     return json(response, 200, { subject });
   }
   if (url.pathname.endsWith("/concurrent-dataset-version") && request.method === "POST") {

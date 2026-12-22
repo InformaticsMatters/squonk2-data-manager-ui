@@ -524,3 +524,23 @@ test("a project viewer is told what running a workflow again requires", async ({
   await expect(page.getByText("Succeeded")).toBeVisible();
   await expect(page.getByRole("button", { name: "Run again" })).toBeDisabled();
 });
+
+test("a lapsed session on the workflow's definition offers sign-in where its inputs would be", async ({
+  page,
+  request,
+}, testInfo) => {
+  const subject = subjectFor(testInfo);
+  await request.post(
+    `${scenario(subject)}/session-lapse?on=reads&path=${encodeURIComponent(`/workflow/${fixtureIds.workflow}`)}`,
+  );
+  await login(page, workflowDetail, testInfo);
+
+  await expect(page.getByRole("link", { name: "Acceptance Workflow" })).toBeVisible();
+  const lapsed = page
+    .getByRole("alert")
+    .filter({ hasText: "Your session has expired, so this could not be loaded." })
+    .first();
+  await expect(lapsed).toBeVisible();
+  await expect(lapsed.getByRole("button", { name: "Login" })).toBeVisible();
+  await expect(page.getByText(/required scopes|do not have access/u)).toHaveCount(0);
+});

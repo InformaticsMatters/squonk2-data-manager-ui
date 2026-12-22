@@ -21,7 +21,7 @@ import NextLink from "next/link";
 import { z } from "zod/mini";
 
 import { classifyTransportFailure } from "../../../../../api/runtime/classifyTransportFailure";
-import { AuthButton } from "../../../../../components/auth/AuthButton";
+import { SignInAgain } from "../../../../../components/auth/SessionLapse";
 import { AttachIcon } from "../../../../../components/icons";
 import { FormModalWrapper } from "../../../../../components/modals/FormModalWrapper";
 import {
@@ -342,11 +342,7 @@ export const AttachDatasetListItem = ({ datasetId, version }: AttachDatasetListI
         )}
         {progress.kind === "failed" && (
           <Alert
-            action={
-              progress.sessionLapsed ? (
-                <AuthButton color="inherit" mode="login" size="small" />
-              ) : undefined
-            }
+            action={progress.sessionLapsed ? <SignInAgain /> : undefined}
             severity={progress.sessionLapsed ? "warning" : "error"}
           >
             {progress.sessionLapsed ? null : <b>Error: </b>}

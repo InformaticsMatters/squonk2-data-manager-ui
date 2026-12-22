@@ -985,3 +985,31 @@ test("the catalogue arrives once behind its skeleton, and a definition opens com
   await expect(dialog.getByText("Screens a library against a target")).toBeVisible();
   await expect(dialog.getByRole("progressbar")).toHaveCount(0);
 });
+
+test("a lapsed session during a launch offers sign-in and leaves the launch sendable", async ({
+  page,
+  request,
+}, testInfo) => {
+  const subject = subjectFor(testInfo);
+  await login(page, `${acceptanceRun}/jobs/1`, testInfo);
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  await request.post(`${acceptanceUrls.control}/scenario/${subject}/session-lapse?on=writes`);
+
+  await dialog.getByLabel("Job name").fill("lapsed-run");
+  await page.getByRole("button", { name: "Run", exact: true }).click();
+
+  const lapsed = dialog
+    .getByRole("alert")
+    .filter({
+      hasText:
+        "Your session has expired, so nothing was launched. Sign in again, then launch it again.",
+    });
+  await expect(lapsed).toBeVisible();
+  await expect(lapsed.getByRole("button", { name: "Login" })).toBeVisible();
+  await expect(dialog.getByText(/did not allow|required scopes/u)).toHaveCount(0);
+  // Nothing about the launch was refused, so it is not withheld.
+  await expect(page.getByRole("button", { name: "Run", exact: true })).toBeEnabled();
+  await expect(dialog.getByLabel("Job name")).toHaveValue("lapsed-run");
+  await expect(page).toHaveURL(`${acceptanceUrls.app}${acceptanceRun}/jobs/1`);
+});

@@ -260,3 +260,42 @@ test("a project viewer is told what deletion requires rather than offered it", a
     page.getByText("You must be a project administrator to delete this project."),
   ).toBeVisible();
 });
+
+test("a lapsed session during a deletion request offers sign-in rather than claiming refusal", async ({
+  page,
+  request,
+}, testInfo) => {
+  const subject = subjectFor(testInfo);
+  await login(page, managePath, testInfo);
+  await request.post(`${scenario(subject)}/session-lapse?on=writes&path=${projectPath}`);
+  await startDeletion(page);
+
+  // The confirmation stays open over Manage, so what is said beneath it is found by its words.
+  await expect(
+    page.getByText(
+      "Your session has expired, so this project was not deleted. Sign in again, then retry.",
+    ),
+  ).toBeVisible();
+  await expect(page.getByText("Login", { exact: true })).toBeVisible();
+  await expect(page.getByText(/did not allow|required scopes/u)).toHaveCount(0);
+  await expect(page).toHaveURL(`${acceptanceUrls.app}${managePath}`);
+});
+
+test("a lapsed session during subscription cleanup offers sign-in beside the retry", async ({
+  page,
+  request,
+}, testInfo) => {
+  const subject = subjectFor(testInfo);
+  await request.post(`${scenario(subject)}/session-lapse?on=writes&path=${productPath}`);
+  await login(page, managePath, testInfo);
+  await startDeletion(page);
+
+  const lapsed = page
+    .getByRole("alert")
+    .filter({ hasText: "Your session has expired, so this subscription was not deleted." });
+  await expect(lapsed).toBeVisible({ timeout: 30_000 });
+  await expect(lapsed.getByRole("button", { name: "Login" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Retry subscription deletion" })).toBeVisible();
+  await expect(page.getByText(/did not allow|required scopes/u)).toHaveCount(0);
+  await expect(page).toHaveURL(deletionUrl);
+});

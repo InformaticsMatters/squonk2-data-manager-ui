@@ -4,7 +4,7 @@ import { Alert, Button, type SxProps, type Theme } from "@mui/material";
 import NextError from "next/error";
 
 import { classifyTransportFailure } from "../api/runtime/classifyTransportFailure";
-import { AuthButton } from "../components/auth/AuthButton";
+import { SignInAgain } from "../components/auth/SessionLapse";
 import { RetryIcon } from "../components/icons";
 import { type DatasetVersionResolution } from "./resolveDatasetVersion";
 
@@ -24,11 +24,7 @@ export interface DatasetLoadErrorProps {
  */
 export const DatasetLoadError = ({ error, message, onRetry, sx }: DatasetLoadErrorProps) =>
   classifyTransportFailure(error).kind === "token-refused" ? (
-    <Alert
-      action={<AuthButton color="inherit" mode="login" size="small" />}
-      severity="warning"
-      sx={sx}
-    >
+    <Alert action={<SignInAgain />} severity="warning" sx={sx}>
       Your session has expired, so dataset data could not be loaded. Sign in again to see it;
       nothing about your datasets has changed.
     </Alert>

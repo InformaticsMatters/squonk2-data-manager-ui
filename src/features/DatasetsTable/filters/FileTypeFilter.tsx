@@ -1,7 +1,7 @@
 import { type TypeSummary } from "@/api/data-manager";
 import { useGetFileTypes } from "@/api/data-manager/type";
 
-import { getErrorMessage } from "../../../utils/next/orvalError";
+import { readFailureText } from "../../../hooks/enqueuedFailure";
 import { AutocompleteFilter } from "./AutocompleteFilter";
 
 export interface FileTypeFilterProps {
@@ -25,7 +25,7 @@ export const FileTypeFilter = ({ fileType, setFileType }: FileTypeFilterProps) =
 
   return (
     <AutocompleteFilter
-      error={getErrorMessage(error)}
+      error={readFailureText(error)}
       getOptionLabel={(value: TypeSummary) => value.mime}
       id="datasets-file-type-filter"
       isError={isError}

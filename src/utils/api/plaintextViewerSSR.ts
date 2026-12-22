@@ -5,6 +5,7 @@ import { Readable } from "node:stream";
 import { createGunzip } from "node:zlib";
 import fetch from "node-fetch";
 
+import { isSessionLapseAnswer } from "../../api/runtime/classifyTransportFailure";
 import { getKeycloakTokens } from "../../lib/auth";
 import { VIEWER_CONTENT_MAX_BYTES } from "../../projects/fileViewers";
 import { isResponseJson } from "./fetchHelpers";
@@ -94,7 +95,10 @@ const fetchAsCaller = async (
     // The service's own reason is what the page states and what Sentry is told alike; the status is
     // the only thing the transport adds to it.
     const { diagnostic, statusMessage } = describeTransportFailure(response, body);
-    captureException(new Error(`Unable to fetch file (${response.status}): ${diagnostic}`));
+    // A lapsed session is the caller's circumstance rather than a defect, so it is not reported.
+    if (!isSessionLapseAnswer(response.status, statusMessage)) {
+      captureException(new Error(`Unable to fetch file (${response.status}): ${diagnostic}`));
+    }
     return { failure: createErrorProps(res, response.status, statusMessage) };
   }
 

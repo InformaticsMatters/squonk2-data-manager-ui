@@ -1,3 +1,4 @@
+import { isSessionLapseAnswer } from "../../api/runtime/classifyTransportFailure";
 import { type NotSuccessful, type Successful } from "./plaintextViewerSSR";
 
 /** One answer the viewer transport gave: the bytes it delivered, or the status it failed with. */
@@ -7,6 +8,7 @@ export type ViewerContentOutcome =
   | { kind: "content"; content: Successful }
   | { kind: "failed"; statusCode: number; statusMessage: string }
   | { kind: "recoverable" }
+  | { kind: "session-lapsed" }
   | { kind: "unavailable"; statusCode: number; statusMessage: string };
 
 /**
@@ -33,6 +35,10 @@ export const classifyViewerContent = (content: ViewerContent): ViewerContentOutc
   const { statusCode, statusMessage } = content;
   if (!Number.isInteger(statusCode) || statusCode < 100) {
     return { kind: "recoverable" };
+  }
+  // A refused token is the caller's session rather than the resource, so nothing is said about it.
+  if (isSessionLapseAnswer(statusCode, statusMessage)) {
+    return { kind: "session-lapsed" };
   }
   if (statusCode === 403 || statusCode === 404) {
     return { kind: "unavailable", statusCode, statusMessage };

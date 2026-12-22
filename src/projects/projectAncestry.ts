@@ -29,7 +29,8 @@ export type ProjectAncestry = {
  * from a product read that merely failed, which is worth retrying.
  */
 export type ProjectAncestryRead =
-  { kind: "unavailable" | "unreadable" } | (ProjectAncestry & { kind: "resolved" });
+  | { kind: "session-lapsed" | "unavailable" | "unreadable" }
+  | (ProjectAncestry & { kind: "resolved" });
 
 /** The ancestry a read established, or nothing where it established none. */
 export const resolvedAncestry = (read: ProjectAncestryRead): ProjectAncestry | undefined =>
@@ -81,9 +82,15 @@ export const readProjectAncestry = (
   if (read.data) {
     return { kind: "resolved", ...resolveProjectAncestry(project as LinkedProject, read.data) };
   }
-  return resolveSectionReadState(read.error).kind === "unavailable"
-    ? { kind: "unavailable" }
-    : { kind: "unreadable" };
+  switch (resolveSectionReadState(read.error).kind) {
+    case "unavailable":
+      return { kind: "unavailable" };
+    case "session-lapsed":
+      return { kind: "session-lapsed" };
+    case "available":
+    case "recoverable":
+      return { kind: "unreadable" };
+  }
 };
 
 /**

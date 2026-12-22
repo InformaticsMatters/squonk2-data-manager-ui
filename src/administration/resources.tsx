@@ -18,7 +18,7 @@ import {
   classifyTransportFailure,
   type TransportFailure,
 } from "../api/runtime/classifyTransportFailure";
-import { AuthButton } from "../components/auth/AuthButton";
+import { SignInAgain } from "../components/auth/SessionLapse";
 import { RetryIcon } from "../components/icons";
 import { IdentitySkeleton } from "../components/skeletons";
 import { useSettledQuery } from "../hooks/useSettledQuery";
@@ -43,7 +43,7 @@ export const failureAction = (
   onRetry: () => void,
 ): ReactNode => {
   if (sessionLapsed) {
-    return <AuthButton color="inherit" mode="login" size="small" />;
+    return <SignInAgain />;
   }
   return retryable ? (
     <Button color="inherit" size="small" startIcon={<RetryIcon />} onClick={onRetry}>
@@ -208,11 +208,7 @@ const AddressedResourceAnswer = <TResource,>({
       return (
         <>
           {answer.data === undefined ? <PageTitle>{section}</PageTitle> : null}
-          <Alert
-            action={<AuthButton color="inherit" mode="login" size="small" />}
-            severity="warning"
-            sx={{ mb: 2 }}
-          >
+          <Alert action={<SignInAgain />} severity="warning" sx={{ mb: 2 }}>
             {presentAdministrationFailure(failure).message}
           </Alert>
           {answer.data === undefined ? null : (

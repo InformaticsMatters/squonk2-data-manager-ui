@@ -1,6 +1,9 @@
 import { isProjectId, isTaskId, type ProjectId, type TaskId } from "../routing/identifiers";
 import { type ResultTaskLifecycle } from "./taskFacts";
 
+/** A failed request whose token was refused, so signing in again is offered beside its reason. */
+type Lapsable = { sessionLapsed?: true };
+
 /** What one deletion is for: the project to remove, and the subscription that outlives it. */
 export type ProjectDeletionInput = { productId?: string; projectId: string };
 
@@ -14,16 +17,16 @@ export type ProjectDeletionInput = { productId?: string; projectId: string };
  * project cleanup can never destroy the billing record that describes it.
  */
 export type ProjectDeletionState =
-  | { input: ProjectDeletionInput; kind: "request-failed"; reason: string }
   | { input: ProjectDeletionInput; kind: "requesting" }
   | { kind: "cleaning-up"; productId: string; taskId: string }
-  | { kind: "cleanup-failed"; productId: string; reason: string; taskId: string }
   | { kind: "collecting" }
   | { kind: "completed"; productId?: string; taskId: string }
   | { kind: "delete-failed"; productId?: string; reason: string; taskId: string }
   | { kind: "delete-unconfirmed"; productId?: string; reason: string; taskId: string }
   | { kind: "delete-unusable"; productId?: string; reason: string; taskId: string }
-  | { kind: "polling"; productId?: string; taskId: string };
+  | { kind: "polling"; productId?: string; taskId: string }
+  | (Lapsable & { input: ProjectDeletionInput; kind: "request-failed"; reason: string })
+  | (Lapsable & { kind: "cleanup-failed"; productId: string; reason: string; taskId: string });
 
 export type ProjectDeletionEffect =
   | { kind: "delete-project"; projectId: string }
@@ -32,17 +35,20 @@ export type ProjectDeletionEffect =
 
 type ProjectDeletionEvent =
   | { input: ProjectDeletionInput; kind: "request" }
-  | { kind: "cleanup-failed"; reason: string }
   | { kind: "cleanup-succeeded" }
   | { kind: "progress"; lifecycle: ResultTaskLifecycle }
-  | { kind: "request-failed"; reason: string }
   | { kind: "requested"; taskId: string }
-  | { kind: "retry" };
+  | { kind: "retry" }
+  | (Lapsable & { kind: "cleanup-failed"; reason: string })
+  | (Lapsable & { kind: "request-failed"; reason: string });
 
 export type ProjectDeletionTransition = {
   effect?: ProjectDeletionEffect;
   state: ProjectDeletionState;
 };
+
+/** Carries a lapsed session from the event that met it to the state it leaves, and nothing else. */
+const lapsed = ({ sessionLapsed }: Lapsable): Lapsable => (sessionLapsed ? { sessionLapsed } : {});
 
 export const initialProjectDeletionState: ProjectDeletionState = { kind: "collecting" };
 
@@ -119,7 +125,9 @@ export const transitionProjectDeletion = (
     return { state: pollingProjectDeletionState(event.taskId, state.input.productId) };
   }
   if (event.kind === "request-failed" && state.kind === "requesting") {
-    return { state: { input: state.input, kind: "request-failed", reason: event.reason } };
+    return {
+      state: { input: state.input, kind: "request-failed", reason: event.reason, ...lapsed(event) },
+    };
   }
   if (event.kind === "progress" && watchesDeletion(state)) {
     return settle(state, event.lifecycle);
@@ -134,6 +142,7 @@ export const transitionProjectDeletion = (
         productId: state.productId,
         reason: event.reason,
         taskId: state.taskId,
+        ...lapsed(event),
       },
     };
   }

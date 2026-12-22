@@ -102,6 +102,7 @@ export type FileViewerDelivery =
   | { kind: "failed"; statusCode: number; statusMessage: string }
   | { kind: "readable" }
   | { kind: "recoverable" }
+  | { kind: "session-lapsed" }
   | { kind: "unavailable"; statusCode: number; statusMessage: string };
 
 /**

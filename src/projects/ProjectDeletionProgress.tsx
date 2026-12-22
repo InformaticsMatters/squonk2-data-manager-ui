@@ -15,7 +15,9 @@ import Link from "next/link";
 import { useRouter } from "next/router";
 
 import { administrationLinks } from "../administration/routes";
+import { sessionLapseOf } from "../api/runtime/classifyTransportFailure";
 import { useFamilyRoute } from "../application/FamilyRouteResolution";
+import { SignInAgain } from "../components/auth/SessionLapse";
 import { BackIcon, RetryIcon } from "../components/icons";
 import { StatusConceptIcon } from "../components/results/StatusIcon";
 import { isProductId } from "../routing/identifiers";
@@ -62,6 +64,8 @@ const phasePresentation = (
 ): {
   message: string;
   retry?: string;
+  /** The session lapsed, so signing in again is offered beside the message. */
+  sessionLapsed?: true;
   severity: "error" | "info" | "success" | "warning";
   status?: "failed" | "running" | "succeeded";
 } => {
@@ -85,12 +89,19 @@ const phasePresentation = (
         status: "running",
       };
     case "cleanup-failed":
-      return {
-        message: state.reason,
-        retry: "Retry subscription deletion",
-        severity: "error",
-        status: "failed",
-      };
+      return state.sessionLapsed
+        ? {
+            message: state.reason,
+            retry: "Retry subscription deletion",
+            sessionLapsed: true,
+            severity: "warning",
+          }
+        : {
+            message: state.reason,
+            retry: "Retry subscription deletion",
+            severity: "error",
+            status: "failed",
+          };
     case "completed":
       return {
         message: "This project and its subscription have been deleted.",
@@ -159,6 +170,7 @@ export const ProjectDeletionProgress = () => {
         transitionProjectDeletion(state, {
           kind: "cleanup-failed",
           reason: projectDeletionFailureReason(error, "subscription"),
+          ...sessionLapseOf(error),
         }).state,
       );
       return;
@@ -233,6 +245,7 @@ export const ProjectDeletionProgress = () => {
         </div>
 
         <Alert
+          action={presentation.sessionLapsed ? <SignInAgain /> : undefined}
           icon={
             presentation.status === undefined ? undefined : (
               <StatusConceptIcon concept={presentation.status} />

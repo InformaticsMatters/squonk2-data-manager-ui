@@ -24,6 +24,8 @@ Each Playwright worker logs in as `acceptance-worker-<parallelIndex>`. The OIDC 
 
 The fixture catalogue uses generated Zod schemas and includes deterministic identities, organisation/unit ancestry, memberships, project roles, HTTP failures, binary bytes, multipart upload capture, and polling transitions. Read diagnostics with `GET` on the same scenario URL; the response contains request records, polling progress, and upload metadata.
 
+A lapsed session is simulated with `POST /scenario/<subject>/session-lapse?on=all|reads|writes&path=<prefix>`: both services then answer the matching requests `403` with the framework's token-refusal body, as they do live once a token has expired. `path` narrows it to request paths starting with that prefix, so one read can be refused while the page around it keeps answering. `DELETE` on the same URL ends it.
+
 Playwright retains traces, screenshots, and video for failures under `test-results/acceptance`. Fixture and Next server output is piped into the Playwright run for startup and request diagnostics.
 
 ## Live smoke evidence

@@ -91,11 +91,15 @@ export const resolveProjectWorkspaceFailure = (
 /**
  * What an authoritative answer to a project command was. `rejected` is the service refusing the
  * request it was sent — a permission, a rule about the resource, or an absence — `retryable` is a
- * transport fact that says nothing about the request, and `unknown` establishes neither. Every kind
+ * transport fact that says nothing about the request, `session-lapsed` is the caller's session
+ * rather than the request, and `unknown` establishes none of them. Every kind
  * carries the whole sentence its caller shows, so no screen writes a rejection of its own and no
  * failure is answered a second time somewhere else.
  */
-export type ProjectCommandFailure = { kind: "rejected" | "retryable" | "unknown"; message: string };
+export type ProjectCommandFailure = {
+  kind: "rejected" | "retryable" | "session-lapsed" | "unknown";
+  message: string;
+};
 
 /** What every answer to a project command guarantees about the screen the command was used on. */
 const projectUnchanged = "The displayed project has not changed";
@@ -135,11 +139,11 @@ export const classifyProjectCommandFailure = (
           `You cannot ${action} ${resource}. It is unavailable or you do not have access. ${projectUnchanged}.`,
       };
     // A refused token answers with the scopes whoever holds the client registration would need,
-    // which is nothing about this command, so it is stated as the refusal it always read as.
+    // which is nothing about this command: the caller's session lapsed, and no access was lost.
     case "token-refused":
       return {
-        kind: "rejected",
-        message: `You cannot ${action} ${resource}. It is unavailable or you do not have access. ${projectUnchanged}.`,
+        kind: "session-lapsed",
+        message: `Your session has expired, so you could not ${action} ${resource}. Sign in again and retry it. ${projectUnchanged}.`,
       };
     case "network":
     case "rate-limited":
@@ -193,8 +197,9 @@ export const projectCreationFailureReason = (
 ) => {
   switch (classifyTransportFailure(error).kind) {
     case "forbidden":
-    case "token-refused":
       return `The server did not allow this ${subject} to be created. Review your access and retry.`;
+    case "token-refused":
+      return `Your session has expired, so this ${subject} was not created. Sign in again, then retry.`;
     case "network":
       return `The ${subject} request could not reach the service. Check your connection and retry.`;
     case "rate-limited":
@@ -232,8 +237,9 @@ export const projectDeletionFailureReason = (
 ) => {
   switch (classifyTransportFailure(error).kind) {
     case "forbidden":
-    case "token-refused":
       return `The server did not allow this ${subject} to be deleted. Review your access and retry.`;
+    case "token-refused":
+      return `Your session has expired, so this ${subject} was not deleted. Sign in again, then retry.`;
     case "network":
       return `The ${subject} deletion request could not reach the service. Check your connection and retry.`;
     case "rate-limited":
@@ -264,8 +270,10 @@ export const projectDeletionFailureReason = (
 export const unitCreationFailureReason = (error: unknown): string | undefined => {
   switch (classifyTransportFailure(error).kind) {
     case "forbidden":
-    case "token-refused":
       return "The server did not allow a unit to be created in this organisation. Review your access and retry.";
+    // The shared presentation states a lapsed session, with the sign-in beside it.
+    case "token-refused":
+      return undefined;
     case "not-found":
       return "This organisation is no longer available, so nothing was created.";
     case "network":
@@ -295,8 +303,9 @@ export const unitCreationFailureReason = (error: unknown): string | undefined =>
 export const personalUnitCreationFailureReason = (error: unknown) => {
   switch (classifyTransportFailure(error).kind) {
     case "forbidden":
-    case "token-refused":
       return "The server did not allow a personal unit to be created for you. Review your access and retry.";
+    case "token-refused":
+      return "Your session has expired, so your personal unit was not created. Sign in again, then retry.";
     case "network":
       return "The personal-unit request could not reach the Account Server. Check your connection and retry.";
     case "rate-limited":

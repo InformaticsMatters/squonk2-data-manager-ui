@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-import { failureToEnqueue } from "../../src/hooks/enqueuedFailure";
+import { failureToEnqueue, readFailureText } from "../../src/hooks/enqueuedFailure";
 
 /** A rejection as Axios delivers it, which is how every generated hook meets one today. */
 const axiosFailure = (data: unknown, status = 400) => ({
@@ -96,6 +96,21 @@ test.describe("enqueued failure", () => {
         sessionLapsed: true,
       });
     }
+  });
+
+  test("a failed read states a refused token as a lapsed session, and anything else as it was said", () => {
+    const scopes = {
+      detail: "Provided token does not have the required scopes. Provided: []; Required: ['x']",
+    };
+    for (const error of [axiosFailure(scopes, 403), fetchAnswer(scopes, 403)]) {
+      expect(readFailureText(error)).toBe(
+        "Your session has expired, so this could not be loaded. Sign in again to see it; nothing has changed.",
+      );
+    }
+    expect(readFailureText(axiosFailure({ error: "Not an editor (odudgeon)" }, 403))).toBe(
+      "Not an editor (odudgeon)",
+    );
+    expect(readFailureText(null)).toBeNull();
   });
 
   test("reports a successful Fetch answer, which is not a failure to describe", () => {

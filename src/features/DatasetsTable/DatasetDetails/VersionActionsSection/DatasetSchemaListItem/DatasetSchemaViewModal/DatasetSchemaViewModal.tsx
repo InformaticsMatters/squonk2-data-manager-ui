@@ -3,6 +3,11 @@ import { type FC, useMemo } from "react";
 import { Alert, Typography } from "@mui/material";
 import { createColumnHelper, type TableOptions } from "@tanstack/react-table";
 
+import { isSessionLapse } from "../../../../../../api/runtime/classifyTransportFailure";
+import {
+  ReadFailureAlert,
+  SessionLapsedAlert,
+} from "../../../../../../components/auth/SessionLapse";
 import { CenterLoader } from "../../../../../../components/CenterLoader";
 import {
   DataTable,
@@ -10,6 +15,7 @@ import {
 } from "../../../../../../components/DataTable/DataTable";
 import { SaveIcon } from "../../../../../../components/icons";
 import { ModalWrapper } from "../../../../../../components/modals/ModalWrapper";
+import { sessionLapsedCommandMessage } from "../../../../../../hooks/enqueuedFailure";
 import { type JSON_SCHEMA_TYPE, JSON_SCHEMA_TYPES } from "../../../../../../utils/app/jsonSchema";
 import { getErrorMessage } from "../../../../../../utils/next/orvalError";
 import { DatasetSchemaDescriptionInput } from "./DatasetSchemaDescriptionInput";
@@ -135,7 +141,7 @@ export const DatasetSchemaViewModal: FC<DatasetSchemaViewModalProps> = ({
     }
 
     if (isSchemaError) {
-      return <Alert severity="warning">{getErrorMessage(schemaError)}</Alert>;
+      return <ReadFailureAlert error={schemaError} severity="warning" />;
     }
 
     if (fields === undefined) {
@@ -161,7 +167,9 @@ export const DatasetSchemaViewModal: FC<DatasetSchemaViewModalProps> = ({
       <>
         {!!isSavingError &&
           savingErrors.map(({ type, error }) => {
-            return (
+            return isSessionLapse(error) ? (
+              <SessionLapsedAlert key={type}>{sessionLapsedCommandMessage}</SessionLapsedAlert>
+            ) : (
               <Alert key={type} severity="warning">
                 {getErrorMessage(error)}
               </Alert>

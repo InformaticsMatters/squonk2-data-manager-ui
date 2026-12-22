@@ -3,7 +3,7 @@ import { type ReactNode } from "react";
 import { type AlertColor, Box, LinearProgress, Typography } from "@mui/material";
 import { captureException } from "@sentry/nextjs";
 
-import { AuthButton } from "../components/auth/AuthButton";
+import { SignInAgain } from "../components/auth/SessionLapse";
 import { failureToEnqueue } from "../hooks/enqueuedFailure";
 import { showNotification } from "./sonner";
 
@@ -45,7 +45,7 @@ const sayings = (id?: string) => {
         <>
           {message}
           <Box sx={{ mt: 0.5 }}>
-            <AuthButton color="inherit" mode="login" size="small" />
+            <SignInAgain />
           </Box>
         </>
       ),

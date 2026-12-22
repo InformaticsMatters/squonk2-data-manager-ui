@@ -475,3 +475,25 @@ test("the listing arrives once behind its skeleton, and a new path keeps the row
   await expect(page.getByRole("button", { exact: true, name: "poses.sdf" })).toBeVisible();
   await expect(page.getByRole("button", { exact: true, name: "notes.txt" })).toHaveCount(0);
 });
+
+test("a lapsed session during a file change offers sign-in and never reports it done", async ({
+  page,
+  request,
+}, testInfo) => {
+  const subject = subjectFor(testInfo);
+  await login(page, acceptanceFiles, testInfo);
+  await expect(page.getByRole("button", { exact: true, name: "notes.txt" })).toBeVisible();
+  await request.post(`${acceptanceUrls.control}/scenario/${subject}/session-lapse?on=writes`);
+
+  await row(page, "notes.txt").getByRole("button", { name: "Delete unmanaged file" }).click();
+  await page.getByRole("button", { name: "Delete", exact: true }).click();
+
+  const lapsed = page
+    .locator("[data-sonner-toast]")
+    .filter({ hasText: /^Your session has expired, so you could not/u });
+  await expect(lapsed).toBeVisible();
+  await expect(lapsed).toContainText("The displayed project has not changed.");
+  await expect(lapsed.getByText("Login", { exact: true })).toBeVisible();
+  await expect(page.getByText(/do not have access|required scopes|was deleted/u)).toHaveCount(0);
+  await expect(page.getByRole("button", { exact: true, name: "notes.txt" })).toBeVisible();
+});

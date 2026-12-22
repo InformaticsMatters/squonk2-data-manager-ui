@@ -1709,3 +1709,145 @@ test("a project page holds the project strip's place from its first frame", asyn
   );
   expect(heights).toHaveLength(1);
 });
+
+const sessionLapse = (subject: string, on: "all" | "reads" | "writes", path?: string) =>
+  `${acceptanceUrls.control}/scenario/${subject}/session-lapse?on=${on}${path ? `&path=${encodeURIComponent(path)}` : ""}`;
+
+/** Nothing about a lapsed session is ever said as a refusal, or in the service's own words. */
+const expectNoRefusal = async (page: Page) => {
+  await expect(
+    page.getByText(/did not allow|do not have access|don't have access|required scopes/u),
+  ).toHaveCount(0);
+};
+
+test("a lapsed session during a project change offers sign-in where the change was made", async ({
+  page,
+  request,
+}, testInfo) => {
+  const subject = subjectFor(testInfo);
+  await login(page, managePath, testInfo);
+  await expect(privacySwitch(page)).toBeEnabled();
+  await request.post(sessionLapse(subject, "writes"));
+
+  await privacySwitch(page).click();
+  const lapsed = privacyControl(page)
+    .getByRole("alert")
+    .filter({ hasText: /^Your session has expired, so you could not/u });
+  await expect(lapsed).toBeVisible();
+  await expect(lapsed).toContainText("The displayed project has not changed.");
+  await expect(lapsed.getByRole("button", { name: "Login" })).toBeVisible();
+  await expectNoRefusal(page);
+  await expect(page).toHaveURL(`${acceptanceUrls.app}${managePath}`);
+});
+
+test("a lapsed session during project creation keeps the form and offers sign-in", async ({
+  page,
+  request,
+}, testInfo) => {
+  const subject = subjectFor(testInfo);
+  await login(page, "projects/new", testInfo);
+  await page.getByLabel("Containing unit").click();
+  await page.getByRole("option", { name: "Acceptance Organisation / Acceptance Unit" }).click();
+  await page.getByLabel("Project name").fill("Lapsed Subscription");
+  await page.getByLabel("Tier").click();
+  await page.getByRole("option", { name: "Bronze" }).click();
+  await request.post(sessionLapse(subject, "writes"));
+  await page.getByRole("button", { name: "Create project" }).click();
+
+  const lapsed = page
+    .getByRole("alert")
+    .filter({
+      hasText:
+        "Your session has expired, so this subscription was not created. Sign in again, then retry.",
+    });
+  await expect(lapsed).toBeVisible();
+  await expect(lapsed.getByRole("button", { name: "Login" })).toBeVisible();
+  await expect(page.getByLabel("Project name")).toHaveValue("Lapsed Subscription");
+  await expect(page.getByRole("button", { name: "Retry" })).toBeVisible();
+  await expectNoRefusal(page);
+});
+
+test("a lapsed session during unit creation offers sign-in rather than claiming refusal", async ({
+  page,
+  request,
+}, testInfo) => {
+  const subject = subjectFor(testInfo);
+  await login(page, "projects", testInfo);
+  await expect(page.getByRole("button", { name: "Create unit" })).toBeVisible();
+  await request.post(sessionLapse(subject, "writes"));
+
+  await page.getByRole("button", { name: "Create unit" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Unit name").fill("Lapsed Unit");
+  await dialog.getByRole("button", { exact: true, name: "Create" }).click();
+
+  const lapsed = page
+    .locator("[data-sonner-toast]")
+    .filter({ hasText: "Your session has expired, so this was not done." });
+  await expect(lapsed).toBeVisible();
+  await expect(lapsed.getByText("Login", { exact: true })).toBeVisible();
+  await expectNoRefusal(page);
+  await expect(page).toHaveURL(`${acceptanceUrls.app}projects`);
+});
+
+test("a lapsed session during personal-unit creation offers sign-in where it was asked for", async ({
+  page,
+  request,
+}, testInfo) => {
+  const subject = subjectFor(testInfo);
+  await request.put(`${acceptanceUrls.control}/scenario/${subject}?profile=onboarding`);
+  await login(page, "projects", testInfo);
+  await expect(onboardingPanel(page)).toBeVisible();
+  await request.post(sessionLapse(subject, "writes"));
+
+  await page.getByRole("button", { name: "Create personal unit" }).click();
+  const lapsed = page
+    .getByRole("alert")
+    .filter({
+      hasText:
+        "Your session has expired, so your personal unit was not created. Sign in again, then retry.",
+    });
+  await expect(lapsed).toBeVisible();
+  await expect(lapsed.getByRole("button", { name: "Login" })).toBeVisible();
+  await expectNoRefusal(page);
+});
+
+test("a lapsed session on the subscription keeps the project and says nothing of access", async ({
+  page,
+  request,
+}, testInfo) => {
+  const subject = subjectFor(testInfo);
+  await request.post(sessionLapse(subject, "reads", `/product/${fixtureIds.product}`));
+  await login(page, managePath, testInfo);
+
+  await expect(page.getByRole("heading", { level: 2, name: "Acceptance Project" })).toBeVisible();
+  const lapsed = page
+    .getByRole("alert")
+    .filter({ hasText: "Your session has expired, so this project's subscription could not" });
+  await expect(lapsed).toBeVisible();
+  await expect(lapsed.getByRole("button", { name: "Login" })).toBeVisible();
+  // The spends it cannot establish say the subscription could not be loaded, never that access to
+  // it is gone.
+  await expect(
+    page
+      .getByRole("region", { name: "What you can do here" })
+      .getByText("subscription couldn't be loaded")
+      .first(),
+  ).toBeVisible();
+  await expectNoRefusal(page);
+});
+
+test("a lapsed session on the first read of Projects offers sign-in rather than an error page", async ({
+  page,
+  request,
+}, testInfo) => {
+  const subject = subjectFor(testInfo);
+  await request.post(sessionLapse(subject, "reads", "/project"));
+  await login(page, "projects", testInfo);
+
+  const lapsed = page.getByRole("alert").filter({ hasText: "Your session has expired" });
+  await expect(lapsed).toBeVisible();
+  await expect(lapsed.getByRole("button", { name: "Login" })).toBeVisible();
+  await expect(page.getByText(/500|Internal Server Error/u)).toHaveCount(0);
+  await expectNoRefusal(page);
+});

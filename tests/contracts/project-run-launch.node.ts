@@ -28,6 +28,9 @@ const domainRejection = (status: number, error: string) =>
 const rejectedReason =
   "The Data Manager did not allow this to be run in this project. Nothing was launched, and the displayed project and its catalogue have not changed.";
 
+const lapsedReason =
+  "Your session has expired, so nothing was launched. Sign in again, then launch it again. The displayed project and its catalogue have not changed.";
+
 const recoverableReason =
   "This launch could not be completed, so nothing was launched. The definition and everything entered have been kept, so it can be sent again.";
 
@@ -76,9 +79,16 @@ test.describe("Launch failure classification", () => {
     }
   });
 
-  test("a token the Data Manager will not accept still withholds the launch", () => {
+  test("a token the Data Manager will not accept is a lapsed session that may be sent again", () => {
     const refusal = domainRejection(403, "Provided token does not have the required scopes.");
-    expect(classifyLaunchFailure(refusal)).toEqual({ kind: "rejected", reason: rejectedReason });
+    const lapsed = { kind: "recoverable", reason: lapsedReason, sessionLapsed: true } as const;
+    expect(classifyLaunchFailure(refusal)).toEqual(lapsed);
+    expect(launchIsSendable(lapsed)).toBe(true);
+    expect(launchStatement(lapsed)).toEqual({
+      message: lapsedReason,
+      sessionLapsed: true,
+      severity: "warning",
+    });
   });
 
   test("a failure nothing accounts for is still recoverable and never a rejection", () => {

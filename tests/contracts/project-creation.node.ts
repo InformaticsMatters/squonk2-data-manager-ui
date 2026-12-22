@@ -7,7 +7,11 @@ import {
 
 import { expect, test } from "@playwright/test";
 
-import { projectCreationFailureReason } from "../../src/projects/failures";
+import {
+  personalUnitCreationFailureReason,
+  projectCreationFailureReason,
+  unitCreationFailureReason,
+} from "../../src/projects/failures";
 import {
   eligibleProjectCreationFlavours,
   eligibleProjectCreationUnits,
@@ -99,6 +103,35 @@ test.describe("Project creation lifecycle", () => {
         reason: "Cleanup failed.",
       }),
     ).toEqual({ state: { kind: "cleanup-failed", productId, reason: "Cleanup failed." } });
+  });
+
+  test("a lapsed session is carried with the failure it caused, so sign-in is offered beside it", () => {
+    const reason = "Your session has expired, so this subscription was not created.";
+    expect(
+      transitionProjectCreation(
+        { input, kind: "creating-product" },
+        { kind: "product-failed", reason, retryable: true, sessionLapsed: true },
+      ).state,
+    ).toEqual({ input, kind: "product-failed", reason, retryable: true, sessionLapsed: true });
+    expect(
+      transitionProjectCreation(
+        { input, kind: "creating-project", origin: "created", productId },
+        { kind: "project-failed", reason, sessionLapsed: true },
+      ).state,
+    ).toEqual({
+      input,
+      kind: "project-failed",
+      origin: "created",
+      productId,
+      reason,
+      sessionLapsed: true,
+    });
+    expect(
+      transitionProjectCreation(
+        { input, kind: "cleaning-up", productId },
+        { kind: "cleanup-failed", reason, sessionLapsed: true },
+      ).state,
+    ).toEqual({ kind: "cleanup-failed", productId, reason, sessionLapsed: true });
   });
 
   test("does not retry an ambiguous product request", () => {
@@ -195,8 +228,21 @@ test("product retry safety distinguishes confirmed responses from ambiguous tran
   expect(projectCreationFailureReason(axiosFailure(403), "subscription")).toContain(
     "did not allow this subscription",
   );
-  expect(projectCreationFailureReason(tokenRefusal, "subscription")).toContain(
-    "did not allow this subscription",
+  expect(projectCreationFailureReason(tokenRefusal, "subscription")).toBe(
+    "Your session has expired, so this subscription was not created. Sign in again, then retry.",
+  );
+  expect(projectCreationFailureReason(tokenRefusal, "project")).toBe(
+    "Your session has expired, so this project was not created. Sign in again, then retry.",
+  );
+  // A unit has no sentence of its own for a lapsed session: the shared presentation states it, with
+  // the sign-in beside it.
+  expect(unitCreationFailureReason(tokenRefusal)).toBeUndefined();
+  expect(unitCreationFailureReason(axiosFailure(403))).toContain("did not allow a unit");
+  expect(personalUnitCreationFailureReason(tokenRefusal)).toBe(
+    "Your session has expired, so your personal unit was not created. Sign in again, then retry.",
+  );
+  expect(personalUnitCreationFailureReason(axiosFailure(403))).toContain(
+    "did not allow a personal unit",
   );
   expect(projectCreationFailureReason(axiosFailure(undefined, "ERR_NETWORK"), "project")).toContain(
     "could not reach the service",

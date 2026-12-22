@@ -3,6 +3,7 @@ import NextError from "next/error";
 import A from "next/link";
 
 import { useFamilyRoute } from "../application/FamilyRouteResolution";
+import { SessionLapsedAlert } from "../components/auth/SessionLapse";
 import { BackIcon } from "../components/icons";
 import { PageHead } from "../components/PageHead";
 import { PlaintextViewer } from "../features/PlaintextViewer";
@@ -81,6 +82,13 @@ const DatasetVersionContentView = ({
     // answer already stands in where the Data Manager accounted for nothing.
     case "unavailable":
       return <NextError statusCode={outcome.statusCode} title={outcome.statusMessage} />;
+    case "session-lapsed":
+      return (
+        <SessionLapsedAlert sx={{ marginTop: 2 }}>
+          Your session has expired, so this version could not be loaded. Sign in again to see it;
+          nothing about the dataset has changed.
+        </SessionLapsedAlert>
+      );
     case "recoverable":
       return (
         <DatasetLoadError

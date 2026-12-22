@@ -1,11 +1,14 @@
 import { type ComponentType, Fragment, type ReactNode, Suspense } from "react";
 
+import { Container } from "@mui/material";
 import { ErrorBoundary } from "@sentry/nextjs";
 import NextError from "next/error";
 
 import { AdministrationSkeleton } from "../administration/AdministrationShell";
 import { AdministrationWorkspace } from "../administration/AdministrationWorkspace";
+import { isSessionLapse } from "../api/runtime/classifyTransportFailure";
 import { AuthenticationBoundary } from "../components/auth/AuthenticationBoundary";
+import { SessionLapsedAlert } from "../components/auth/SessionLapse";
 import { CenterLoader } from "../components/CenterLoader";
 import { DatasetsSkeleton } from "../datasets/DatasetsSkeleton";
 import Layout from "../layouts/Layout";
@@ -60,6 +63,24 @@ export const createApplicationComposition = (children: ReactNode) => (
   </AuthenticationBoundary>
 );
 
+/**
+ * What a family shows for a read nothing beneath it answered. A lapsed session is the caller's
+ * rather than the page's, so it is said as one with the sign-in that recovers it; anything else is
+ * the plain error page. A component rather than an inline function, so Sentry's boundary does not
+ * remount it on every render.
+ */
+const FamilyFailure = ({ error }: { error: unknown }) =>
+  isSessionLapse(error) ? (
+    <Container maxWidth="md" sx={{ py: 4 }}>
+      <SessionLapsedAlert>
+        Your session has expired, so this page could not be loaded. Sign in again to see it; nothing
+        has changed.
+      </SessionLapsedAlert>
+    </Container>
+  ) : (
+    <NextError statusCode={500} />
+  );
+
 export const createFamilyComposition = (policy: FamilyPagePolicy, children: ReactNode) => {
   const FamilyShell = familyShells[policy.kind] ?? Fragment;
   const skeleton = familySkeleton(policy);
@@ -73,7 +94,7 @@ export const createFamilyComposition = (policy: FamilyPagePolicy, children: Reac
             family's subtree, its route context or its cached reads. Each section is a distinct
             page component, so React still unmounts the previous section's own content.
           */}
-          <ErrorBoundary fallback={<NextError statusCode={500} />} key={policy.kind}>
+          <ErrorBoundary fallback={FamilyFailure} key={policy.kind}>
             <Suspense fallback={skeleton}>
               <FamilyShell>{children}</FamilyShell>
             </Suspense>

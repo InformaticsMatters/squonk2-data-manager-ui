@@ -28,17 +28,29 @@ export const projectCreationNameIsValid = (name: string) =>
 type SubscriptionOrigin = "created" | "handoff";
 type Subscription = { origin: SubscriptionOrigin; productId: string };
 
+/** A failed request whose token was refused, so signing in again is offered beside its reason. */
+type Lapsable = { sessionLapsed?: true };
+
+/** Carries a lapsed session from the event that met it to the state it leaves, and nothing else. */
+const lapsed = ({ sessionLapsed }: Lapsable): Lapsable => (sessionLapsed ? { sessionLapsed } : {});
+
 export type ProjectCreationState =
-  | { input: ProjectCreationInput; kind: "product-failed"; reason: string; retryable: boolean }
   | { kind: "cancelled" }
   | { kind: "cleaning-up"; input: ProjectCreationInput; productId: string }
-  | { kind: "cleanup-failed"; productId: string; reason: string }
   | { kind: "collecting" }
   | { kind: "completed"; productId: string; projectId: string }
   | { kind: "creating-product"; input: ProjectCreationInput }
   | { kind: "released"; productId: string }
-  | (Subscription & { input: ProjectCreationInput; kind: "creating-project" })
-  | (Subscription & { input: ProjectCreationInput; kind: "project-failed"; reason: string });
+  | (Lapsable &
+      Subscription & { input: ProjectCreationInput; kind: "project-failed"; reason: string })
+  | (Lapsable & {
+      input: ProjectCreationInput;
+      kind: "product-failed";
+      reason: string;
+      retryable: boolean;
+    })
+  | (Lapsable & { kind: "cleanup-failed"; productId: string; reason: string })
+  | (Subscription & { input: ProjectCreationInput; kind: "creating-project" });
 
 export type ProjectCreationEffect =
   | { input: ProjectCreationInput; kind: "create-product" }
@@ -48,13 +60,13 @@ export type ProjectCreationEffect =
 type ProjectCreationEvent =
   | { input: ProjectCreationInput; kind: "submit"; subscription?: Subscription }
   | { kind: "cancel" }
-  | { kind: "cleanup-failed"; reason: string }
   | { kind: "cleanup-succeeded" }
   | { kind: "product-created"; productId: string }
-  | { kind: "product-failed"; reason: string; retryable: boolean }
   | { kind: "project-created"; projectId: string }
-  | { kind: "project-failed"; reason: string }
-  | { kind: "retry" };
+  | { kind: "retry" }
+  | (Lapsable & { kind: "cleanup-failed"; reason: string })
+  | (Lapsable & { kind: "product-failed"; reason: string; retryable: boolean })
+  | (Lapsable & { kind: "project-failed"; reason: string });
 
 export type ProjectCreationTransition = {
   effect?: ProjectCreationEffect;
@@ -105,11 +117,12 @@ export const transitionProjectCreation = (
         kind: "product-failed",
         reason: event.reason,
         retryable: event.retryable,
+        ...lapsed(event),
       },
     };
   }
   if (event.kind === "project-failed" && state.kind === "creating-project") {
-    return { state: { ...state, kind: "project-failed", reason: event.reason } };
+    return { state: { ...state, kind: "project-failed", reason: event.reason, ...lapsed(event) } };
   }
   if (event.kind === "project-created" && state.kind === "creating-project") {
     return { state: { kind: "completed", productId: state.productId, projectId: event.projectId } };
@@ -153,7 +166,14 @@ export const transitionProjectCreation = (
     return { state: { kind: "cancelled" } };
   }
   if (event.kind === "cleanup-failed" && state.kind === "cleaning-up") {
-    return { state: { kind: "cleanup-failed", productId: state.productId, reason: event.reason } };
+    return {
+      state: {
+        kind: "cleanup-failed",
+        productId: state.productId,
+        reason: event.reason,
+        ...lapsed(event),
+      },
+    };
   }
   return { state };
 };

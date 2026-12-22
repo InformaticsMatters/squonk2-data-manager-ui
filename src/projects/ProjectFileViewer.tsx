@@ -6,6 +6,7 @@ import A from "next/link";
 
 import { type FamilyRoute } from "../application/familyRoute";
 import { useFamilyRoute } from "../application/FamilyRouteResolution";
+import { SessionLapsedAlert } from "../components/auth/SessionLapse";
 import { BackIcon, ExternalLinkIcon } from "../components/icons";
 import { PageHead } from "../components/PageHead";
 import { PlaintextViewer } from "../features/PlaintextViewer";
@@ -161,6 +162,14 @@ const FileViewerBody = ({
   projectId,
   viewer,
 }: ProjectFileViewerProps & { file: FilesystemFile; projectId: ProjectId; viewer: FileViewer }) => {
+  if (delivery.kind === "session-lapsed") {
+    return (
+      <SessionLapsedAlert sx={{ mb: 2 }}>
+        Your session has expired, so this file could not be loaded. Sign in again to see it; nothing
+        about the file has changed.
+      </SessionLapsedAlert>
+    );
+  }
   // Content that could not be delivered is the same open question for every viewer: the file is
   // never claimed to be missing, and the exact same file is what a retry addresses.
   if (delivery.kind === "recoverable") {

@@ -25,6 +25,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 
 import { administrationLinks } from "../administration/routes";
+import { SessionLapsedAlert } from "../components/auth/SessionLapse";
 import {
   AvailableIcon,
   BurnRateIcon,
@@ -368,7 +369,7 @@ const UnavailableSubscriptionCard = ({
   kind,
   onRetry,
 }: {
-  kind: "unavailable" | "unreadable";
+  kind: "session-lapsed" | "unavailable" | "unreadable";
   onRetry: () => void;
 }) => (
   <Card aria-labelledby="subscription-unavailable-heading" component="section" variant="outlined">
@@ -376,20 +377,27 @@ const UnavailableSubscriptionCard = ({
       <Typography gutterBottom component="h2" id="subscription-unavailable-heading" variant="h6">
         Coin usage
       </Typography>
-      <Alert
-        action={
-          kind === "unreadable" ? (
-            <Button color="inherit" size="small" startIcon={<RetryIcon />} onClick={onRetry}>
-              Retry
-            </Button>
-          ) : undefined
-        }
-        severity={kind === "unreadable" ? "error" : "info"}
-      >
-        {kind === "unreadable"
-          ? "This project's subscription could not be read, so its coin usage is not shown."
-          : "This project's subscription is not available to you, so its coin usage is not shown. Everything else about the project is unaffected."}
-      </Alert>
+      {kind === "session-lapsed" ? (
+        <SessionLapsedAlert>
+          Your session has expired, so this project&apos;s subscription could not be read and its
+          coin usage is not shown. Sign in again to see it; nothing about the project has changed.
+        </SessionLapsedAlert>
+      ) : (
+        <Alert
+          action={
+            kind === "unreadable" ? (
+              <Button color="inherit" size="small" startIcon={<RetryIcon />} onClick={onRetry}>
+                Retry
+              </Button>
+            ) : undefined
+          }
+          severity={kind === "unreadable" ? "error" : "info"}
+        >
+          {kind === "unreadable"
+            ? "This project's subscription could not be read, so its coin usage is not shown."
+            : "This project's subscription is not available to you, so its coin usage is not shown. Everything else about the project is unaffected."}
+        </Alert>
+      )}
     </CardContent>
   </Card>
 );
@@ -503,7 +511,7 @@ const ProjectManageContent = ({ facts }: { facts: ProjectFacts }) => {
             <SubscriptionCard subscription={subscription} unit={resolved.unit} />
           ) : (
             <UnavailableSubscriptionCard
-              kind={ancestry.kind === "unreadable" ? "unreadable" : "unavailable"}
+              kind={ancestry.kind === "resolved" ? "unavailable" : ancestry.kind}
               onRetry={retrySubscription}
             />
           )}

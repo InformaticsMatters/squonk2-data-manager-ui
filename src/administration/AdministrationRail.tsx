@@ -12,12 +12,16 @@ import {
   ListSubheader,
   Paper,
   Skeleton,
+  type SxProps,
   TextField,
+  type Theme,
   Typography,
 } from "@mui/material";
 import Link from "next/link";
 import { useRouter } from "next/router";
 
+import { isSessionLapse } from "../api/runtime/classifyTransportFailure";
+import { SessionLapsedAlert } from "../components/auth/SessionLapse";
 import {
   ChargesIcon,
   OrganisationIcon,
@@ -75,10 +79,11 @@ const selectedRailEntry = (route: AdministrationRoute | null): string => {
  */
 const useUnitIndex = (organisationId: string, search?: string) => {
   const { personalUnitId } = useAccessFacts();
-  const { data, isError, isPending } = useGetOrganisationUnits(organisationId);
+  const { data, error, isError, isPending } = useGetOrganisationUnits(organisationId);
 
   return {
     ...buildUnitIndex(data ?? { units: [] }, { personalUnitId, search }),
+    error,
     isError,
     isPending,
   };
@@ -91,6 +96,19 @@ const unitIndexEmptiness = {
 } as const;
 
 const UNITS_UNREADABLE = "The units of this organisation could not be listed.";
+
+/** Why the units could not be listed: the caller's session, or the read itself. */
+const UnitsUnreadable = ({ error, sx }: { error: unknown; sx?: SxProps<Theme> }) =>
+  isSessionLapse(error) ? (
+    <SessionLapsedAlert sx={sx}>
+      Your session has expired, so the units of this organisation could not be listed. Sign in again
+      to see them; nothing about them has changed.
+    </SessionLapsedAlert>
+  ) : (
+    <Alert severity="warning" sx={sx}>
+      {UNITS_UNREADABLE}
+    </Alert>
+  );
 
 const UnitRow = ({ row, selected }: { row: UnitIndexRow; selected: boolean }) => (
   <ListItemButton component={Link} href={row.href as never} selected={selected}>
@@ -148,7 +166,10 @@ export const AdministrationRail = ({
   const { defaultOrganisationId } = useAccessFacts();
   const routeSearch = route?.kind === "overview" ? route.search : undefined;
   const [search, setSearch] = useDraftValue(routeSearch ?? "");
-  const { emptiness, isError, isPending, rows, total } = useUnitIndex(organisationId, search);
+  const { emptiness, error, isError, isPending, rows, total } = useUnitIndex(
+    organisationId,
+    search,
+  );
 
   const selected = selectedRailEntry(route);
   const organisationEntries = [
@@ -260,11 +281,7 @@ export const AdministrationRail = ({
       {/* Only the unit list scrolls, so the organisation entries and the search field hold their
           position however many units the organisation has. */}
       <Box sx={{ flexGrow: 1, minHeight: 0, overflowY: "auto" }}>
-        {isError ? (
-          <Alert severity="warning" sx={{ m: 1.5 }}>
-            {UNITS_UNREADABLE}
-          </Alert>
-        ) : null}
+        {isError ? <UnitsUnreadable error={error} sx={{ m: 1.5 }} /> : null}
         <List
           dense
           disablePadding
@@ -292,10 +309,10 @@ export const AdministrationRail = ({
  * selector is never simply absent.
  */
 export const UnitListPanel = ({ organisationId }: { organisationId: string }) => {
-  const { emptiness, isError, rows } = useUnitIndex(organisationId);
+  const { emptiness, error, isError, rows } = useUnitIndex(organisationId);
 
   if (isError) {
-    return <Alert severity="warning">{UNITS_UNREADABLE}</Alert>;
+    return <UnitsUnreadable error={error} />;
   }
   if (emptiness) {
     return <Typography color="text.secondary">{unitIndexEmptiness[emptiness]}</Typography>;

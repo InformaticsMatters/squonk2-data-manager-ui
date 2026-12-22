@@ -44,6 +44,15 @@ test.describe("Dataset version content contract", () => {
     ).toEqual({ kind: "unavailable", statusCode: 404, statusMessage: "Version does not exist" });
   });
 
+  test("a refused token is a lapsed session rather than a version this caller may not read", () => {
+    expect(
+      classifyDatasetVersionContent({
+        statusCode: 403,
+        statusMessage: "Provided token does not have the required scopes. Provided: []",
+      }),
+    ).toEqual({ kind: "session-lapsed" });
+  });
+
   test("transport failures remain retryable", () => {
     for (const statusCode of [401, 429, 500, 502, 503, 504]) {
       expect(

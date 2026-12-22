@@ -243,14 +243,14 @@ test.describe("Project command failure classification", () => {
     }
   });
 
-  test("a token the service will not accept reads as the refusal it always read as", () => {
+  test("a token the service will not accept reads as a lapsed session, never a refusal", () => {
     // Its own words are the scopes whoever holds the client registration would need, which is
     // nothing the caller of this command can act on, in whichever shape they arrive.
     const scopes = "Provided token does not have the required scopes. Provided: []";
     for (const answer of [documented(403, scopes), framework(403, scopes)]) {
       expect(classifyProjectCommandFailure(answer, action, resource)).toEqual({
-        kind: "rejected",
-        message: unavailable,
+        kind: "session-lapsed",
+        message: `Your session has expired, so you could not ${action} ${resource}. Sign in again and retry it. The displayed project has not changed.`,
       });
     }
   });

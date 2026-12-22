@@ -1,6 +1,6 @@
 import { type IncomingMessage, type ServerResponse } from "node:http";
 
-import { getScenario, type RequestRecord } from "./state";
+import { getScenario, refusesToken, type RequestRecord } from "./state";
 
 /**
  * What every fixture service does the same way: read a request, answer it, and record that it was
@@ -67,8 +67,14 @@ export const record = (request: IncomingMessage, url: URL) => {
     query: url.search,
     subject,
   };
-  getScenario(subject).requests.push(requestRecord);
-  return { state: getScenario(subject), subject };
+  const state = getScenario(subject);
+  state.requests.push(requestRecord);
+  // A lapsed session is answered before the request reaches anything it addressed, so every
+  // service refuses the token the same way.
+  const refusedToken = refusesToken(state, request.method, url.pathname)
+    ? state.fixtures.failures.tokenRefused
+    : undefined;
+  return { refusedToken, state, subject };
 };
 
 /**

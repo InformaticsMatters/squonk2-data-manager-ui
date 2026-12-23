@@ -291,8 +291,8 @@ importers:
         specifier: 11.2.14
         version: 11.2.14
       jotai:
-        specifier: 3.1.0
-        version: 3.1.0(@types/react@19.3.3)(react@19.3.1)
+        specifier: 3.1.1
+        version: 3.1.1(@types/react@19.3.3)(react@19.3.1)
       jwt-decode:
         specifier: 4.0.0
         version: 4.0.0
@@ -4809,8 +4809,8 @@ packages:
   jose@6.2.3:
     resolution: {integrity: sha512-YYVDInQKFJfR/xa3ojUTl8c2KoTwiL1R5Wg9YCydwH0x0B9grbzlg5HC7mMjCtUJjbQ/YnGEZIhI5tCgfTb4Hw==}
 
-  jotai@3.1.0:
-    resolution: {integrity: sha512-WF8XycAynX1HqDuJuyG8RVqN/oXhXB6ZAbBXkvFt32zlpdlUMZT7I2jRbDqCOP42QCYmuBUiCfpWGl39o1sTfg==}
+  jotai@3.1.1:
+    resolution: {integrity: sha512-OZATUSwNk0hUXpfLyJ8MfWB+nV0a6KeYMTbPKgycteYXB7RzS4wChhJdYM1ZSAxc3s65gK1EIi5gZMhUZdHMWw==}
     engines: {node: '>=22.12.0'}
     peerDependencies:
       '@types/react': '>=18.0.0'
@@ -11650,7 +11650,7 @@ snapshots:
 
   jose@6.2.3: {}
 
-  jotai@3.1.0(@types/react@19.3.3)(react@19.3.1):
+  jotai@3.1.1(@types/react@19.3.3)(react@19.3.1):
     optionalDependencies:
       '@types/react': 19.3.3
       react: 19.3.1

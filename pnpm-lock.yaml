@@ -288,8 +288,8 @@ importers:
         specifier: 11.0.35
         version: 11.0.35
       immer:
-        specifier: 11.2.14
-        version: 11.2.14
+        specifier: 11.2.26
+        version: 11.2.26
       jotai:
         specifier: 3.1.0
         version: 3.1.0(@types/react@19.3.3)(react@19.3.1)
@@ -364,7 +364,7 @@ importers:
         version: 6.0.3
       use-immer:
         specifier: 0.11.0
-        version: 0.11.0(immer@11.2.14)(react@19.3.1)
+        version: 0.11.0(immer@11.2.26)(react@19.3.1)
       yaml:
         specifier: 2.9.1
         version: 2.9.1
@@ -4534,8 +4534,8 @@ packages:
     resolution: {integrity: sha512-BAg6QkE8W+TuQLrrw0Ugr7HegXduRuuj8/ti2kSOc+jz1dmx8/WNcjr6XGnq5YpDWxFwwaavqD0+jIUOKelTsw==}
     engines: {node: '>= 4'}
 
-  immer@11.2.14:
-    resolution: {integrity: sha512-Xujh/D+NWN1mM/eJb30ASOOTrI74DA6BV+SdkvfeIvHt8Pk70h0lP5l4LRIvBcEujxbw7LbVTFvcxgGg6pgvKA==}
+  immer@11.2.26:
+    resolution: {integrity: sha512-NHZ1azJ8XTJY0eShnZuSFlvWY+jwtmpx1J69sXHssT9Fl9teTT1en/Majtd/2Ya6JlQwdlwBgKXECybMjgPdqw==}
 
   immutable@3.7.6:
     resolution: {integrity: sha512-AizQPcaofEtO11RZhPPHBOJRdo/20MKQF9mBLnVkBoyHi1/zXK8fzVdnEpSV9gxqtnh6Qomfp3F0xT5qP/vThw==}
@@ -11397,7 +11397,7 @@ snapshots:
 
   ignore@7.0.6: {}
 
-  immer@11.2.14: {}
+  immer@11.2.26: {}
 
   immutable@3.7.6: {}
 
@@ -14203,9 +14203,9 @@ snapshots:
 
   url-search-params-polyfill@8.2.5: {}
 
-  use-immer@0.11.0(immer@11.2.14)(react@19.3.1):
+  use-immer@0.11.0(immer@11.2.26)(react@19.3.1):
     dependencies:
-      immer: 11.2.14
+      immer: 11.2.26
       react: 19.3.1
 
   use-resize-observer@7.0.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1):

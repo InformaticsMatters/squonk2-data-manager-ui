@@ -1,3 +1,13 @@
+# [7.8.0-dev.2](https://github.com/InformaticsMatters/squonk2-data-manager-ui/compare/7.8.0-dev.1...7.8.0-dev.2) (2026-12-24)
+
+
+### Bug Fixes
+
+* **session:** answer lapsed sessions in place and on dataset reads ([bde4707](https://github.com/InformaticsMatters/squonk2-data-manager-ui/commit/bde47073fc35d800ab4c920d7d73129ebb7cf5a6)), closes [#2262](https://github.com/InformaticsMatters/squonk2-data-manager-ui/issues/2262)
+* **session:** keep loaded content and offer sign-in wherever a lapse lands ([afe6cbb](https://github.com/InformaticsMatters/squonk2-data-manager-ui/commit/afe6cbbc65b927951626704697ac0f4edeebfe04)), closes [#2262](https://github.com/InformaticsMatters/squonk2-data-manager-ui/issues/2262)
+* **session:** report a lapsed session as one outside Projects ([8f698e7](https://github.com/InformaticsMatters/squonk2-data-manager-ui/commit/8f698e765403a8b9dfa5ceb50c26f98623e7ae89)), closes [#2262](https://github.com/InformaticsMatters/squonk2-data-manager-ui/issues/2262)
+* **session:** report a lapsed session the same way across the app ([69c5ac6](https://github.com/InformaticsMatters/squonk2-data-manager-ui/commit/69c5ac6102538f56297cabdffbcda41b3c88f4ae)), closes [#2262](https://github.com/InformaticsMatters/squonk2-data-manager-ui/issues/2262)
+
 # [7.8.0-dev.1](https://github.com/InformaticsMatters/squonk2-data-manager-ui/compare/7.7.0...7.8.0-dev.1) (2026-12-20)
 
 

@@ -427,8 +427,8 @@ importers:
         specifier: 26.0.1
         version: 26.0.1(supports-color@9.4.0)
       ts-morph:
-        specifier: 28.0.0
-        version: 28.0.0
+        specifier: 29.1.0
+        version: 29.1.0
       tsx:
         specifier: 4.23.15
         version: 4.23.15
@@ -2729,8 +2729,8 @@ packages:
   '@tanstack/virtual-core@3.19.15':
     resolution: {integrity: sha512-XL0RLw2Y1Qm5IrtIuz0cmX2nDc2hjtKr0J+7S+xHaDHcy19u8Fg1o17nCBMIKlrCgmMcgnViexlHGDx8SniuBw==}
 
-  '@ts-morph/common@0.29.0':
-    resolution: {integrity: sha512-35oUmphHbJvQ/+UTwFNme/t2p3FoKiGJ5auTjjpNTop2dyREspirjMy82PLSC1pnDJ8ah1GU98hwpVt64YXQsg==}
+  '@ts-morph/common@0.30.0':
+    resolution: {integrity: sha512-Hs2ZnPep+xX/q0bVp8kM5pqUuZ6SxEXYN4eSet71lQmTS+ydtMt8/klZfsHC16oGCnErzqyAcrVLK42UmoOJHg==}
 
   '@tybys/wasm-util@0.10.3':
     resolution: {integrity: sha512-F3fo1MYrRJYL3zER0OUOmkutjr1Vp23m7OsSgp7nq4SP6OqX6C/56XFIPAl5bt3zaBRjmW7SGz3u/6LwFpYcOg==}
@@ -6729,8 +6729,8 @@ packages:
     peerDependencies:
       typescript: '>=4.8.4'
 
-  ts-morph@28.0.0:
-    resolution: {integrity: sha512-Wp3tnZ2bzwxyTZMtgWVzXDfm7lB1Drz+y9DmmYH/L702PQhPyVrp3pkou3yIz4qjS14GY9kcpmLiOOMvl8oG1g==}
+  ts-morph@29.1.0:
+    resolution: {integrity: sha512-RZzXwnYyWvrgAkuDwom7zz6WsSjzY3/P6kw5cAhhl8efMpsKvC0DMZ4KgKJj2oWVmsIvCDGjrsfFPKNntm1zYg==}
 
   tslib@2.8.1:
     resolution: {integrity: sha512-oJFu94HQb+KVduSUQL7wnpmqnfmLsOA/nAh6b6EH0wCEoK0/mPeXU6c3wKDV83MkOuHPRHtSXKKU99IBazS/2w==}
@@ -9329,9 +9329,9 @@ snapshots:
 
   '@tanstack/virtual-core@3.19.15': {}
 
-  '@ts-morph/common@0.29.0':
+  '@ts-morph/common@0.30.0':
     dependencies:
-      minimatch: 10.2.5
+      minimatch: 11.0.10
       path-browserify: 1.0.1
       tinyglobby: 0.2.17
 
@@ -13954,9 +13954,9 @@ snapshots:
     dependencies:
       typescript: 6.0.3
 
-  ts-morph@28.0.0:
+  ts-morph@29.1.0:
     dependencies:
-      '@ts-morph/common': 0.29.0
+      '@ts-morph/common': 0.30.0
       code-block-writer: 13.0.3
 
   tslib@2.8.1: {}

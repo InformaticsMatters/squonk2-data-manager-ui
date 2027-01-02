@@ -339,8 +339,8 @@ importers:
         specifier: 19.3.1
         version: 19.3.1(react@19.3.1)
       react-dropzone:
-        specifier: 20.2.1
-        version: 20.2.1(@types/react@19.3.3)(react@19.3.1)
+        specifier: 21.0.0
+        version: 21.0.0(@types/react@19.3.3)(react@19.3.1)
       react-markdown:
         specifier: 10.1.0
         version: 10.1.0(@types/react@19.3.3)(react@19.3.1)(supports-color@9.4.0)
@@ -6049,8 +6049,8 @@ packages:
     peerDependencies:
       react: '>= 16.8'
 
-  react-dropzone@20.2.1:
-    resolution: {integrity: sha512-8ldzI42a+iz6jlC5t0HoOO5ce65dU8ZGo8ZpesL2E57JByC8LBUieMrkGj97YYfgMaYKwkhpkfYxKOCKAekywA==}
+  react-dropzone@21.0.0:
+    resolution: {integrity: sha512-+s1lm32gbqH8avgDKArTeSnS46k0TN8DtqOPXHCBj92h21PhukdH1xzpIMhLv0SiJY9eyJOucfnnqoM9h7NnLA==}
     engines: {node: '>= 22'}
     peerDependencies:
       '@types/react': '*'
@@ -13114,7 +13114,7 @@ snapshots:
       prop-types: 15.8.1
       react: 19.3.1
 
-  react-dropzone@20.2.1(@types/react@19.3.3)(react@19.3.1):
+  react-dropzone@21.0.0(@types/react@19.3.3)(react@19.3.1):
     dependencies:
       attr-accept: 4.0.1
       file-selector: 5.0.3
